@@ -36,6 +36,31 @@ h1{font-size:clamp(28px,6vw,42px);line-height:1.05;margin:0 0 4px;font-weight:80
 <div class="stats"><button class="a" data-f="todo"><b id="cOpen">–</b>פתוחות</button><button data-f="urgent"><b id="cUrg">–</b>דחופות</button><button data-f="part"><b id="cPart">–</b>חלקית</button><button data-f="unk"><b id="cUnk">–</b>לבדוק</button><button data-f="done"><b id="cDone">–</b>בוצעו</button></div>
 <div class="bar"><i id="prog"></i></div><div class="pl" id="pl"></div></div></header>
 <style>
+.tabs{display:flex;gap:6px;padding:10px 16px 0}
+.tabs button{flex:1;height:44px;border-radius:22px;border:1px solid var(--line);background:var(--card);font-weight:700;font-size:16px}
+.tabs button[aria-pressed=true]{background:var(--acc);color:#fff;border-color:var(--acc)}
+body.pm .tools,body.pm .comp,body.pm #list,body.pm .stats,body.pm .bar,body.pm .pl{display:none}
+#pay{padding:8px 16px 40px}
+.psum{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin:6px 0 4px}
+.psum div{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:8px 10px;font-size:13px;color:var(--mut)}
+.psum b{display:block;font-size:22px;color:var(--ink)}.psum .due b{color:var(--acc)}
+.pi{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:10px 12px;margin-bottom:8px}
+.pi.ok{border-inline-start:5px solid var(--ok)}.pi.part{border-inline-start:5px solid var(--part)}.pi.no{border-inline-start:5px solid var(--acc)}
+.pt{font-weight:700}.pm2{color:var(--mut);font-size:13px}
+.prow{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:8px;font-size:14px}
+.prow input{width:110px;height:40px;border:1px solid var(--line);border-radius:10px;background:var(--bg);padding:0 8px;font-size:16px}
+.pst{border-radius:12px;padding:2px 10px;font-size:13px;font-weight:700}
+.pst.ok{background:var(--ok);color:var(--card)}.pst.part{background:var(--part);color:var(--card)}.pst.no{background:var(--acc);color:#fff}
+.pfull{height:40px;border-radius:20px;border:0;background:var(--ok);color:var(--card);padding:0 14px;font-weight:700}
+.pn{width:100%;margin-top:8px;border:1px dashed var(--line);border-radius:8px;background:transparent;padding:6px 8px;font-size:15px;resize:none}
+.padd{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:10px 12px;margin-top:18px;display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.padd input,.padd select{height:44px;border:1px solid var(--line);border-radius:10px;background:var(--bg);padding:0 10px;font-size:16px}
+.padd input[name=t]{flex:1 1 180px}.padd input[name=a]{width:120px}
+.padd button{height:44px;border-radius:22px;border:0;background:var(--acc);color:#fff;padding:0 18px;font-weight:700}
+</style>
+<div class="tabs w"><button id="tbT" aria-pressed="true">🛠 משימות</button><button id="tbP" aria-pressed="false">💰 תשלומים</button></div>
+<main class="w" id="pay" hidden><div class="msg">טוען תשלומים…</div></main>
+<style>
 .tools{position:sticky;top:0;z-index:3;background:var(--bg);border-bottom:1px solid var(--line);padding:8px 16px}
 .tools .w{display:flex;gap:6px;align-items:center;overflow-x:auto;scrollbar-width:none}
 .chip{flex:none;border:1px solid var(--line);background:var(--card);border-radius:20px;padding:0 13px;height:38px;font-size:14px}
@@ -183,7 +208,42 @@ document.addEventListener('change',e=>{const c=e.target.closest('.t');if(!c)retu
 if(e.target.matches('.st'))save(c.dataset.id,{st:e.target.value,...(e.target.value==='done'?{doneAt:today(),isNew:false}:{})});
 if(e.target.matches('.nt'))save(c.dataset.id,{note:e.target.value})});
 $('q').addEventListener('input',render);
-$('inst').onclick=()=>{toast('מרענן…');load()};
+
+let pays=[],payLoaded=false;
+const ils=n=>'₪'+Number(n||0).toLocaleString('he-IL');
+const nn=v=>Number(String(v??'').replace(/[^\d.]/g,''))||0;
+const pcls=s=>s==='שולם'?'ok':s==='שולם חלקית'?'part':'no';
+function payCard(p){const a=nn(p.amount),d=nn(p.paid),c=pcls(p.st);
+return `<div class="pi ${c}" data-p="${esc(p.id)}"><div class="pt">${esc(p.title)}${p.month?' – '+esc(p.month):''}</div>
+<div class="pm2">${esc(p.type)}${p.date?' · '+esc(p.date):''}</div>
+<div class="prow"><span>סכום:</span>${a?`<b>${ils(a)}</b>`:`<input class="pa" inputmode="numeric" placeholder="לא ידוע" aria-label="סכום">`}
+<span>התקבל:</span><input class="pp" inputmode="numeric" value="${d||''}" placeholder="0" aria-label="כמה התקבל">
+<span class="pst ${c}">${esc(p.st||'לא שולם')}</span>${a&&d<a?`<span class="pm2">נשאר ${ils(a-d)}</span>`:''}
+${c!=='ok'?'<button class="pfull">✓ התקבל הכל</button>':''}</div>
+<textarea class="pn" rows="1" placeholder="הערה…">${esc(p.note)}</textarea></div>`}
+function renderPay(){const sal=pays.filter(p=>p.type==='משכורת').sort((x,y)=>{const f=s=>{const[m,yy]=String(s.month).split('.');return(+yy||0)*100+(+m||0)};return f(y)-f(x)});
+const oth=pays.filter(p=>p.type!=='משכורת').sort((x,y)=>(x.st==='שולם')-(y.st==='שולם'));
+let tot=0,got=0;for(const p of pays){tot+=nn(p.amount);got+=nn(p.paid)}
+$('pay').innerHTML=`<div class="psum"><div class="due">נשאר לתשלום<b>${ils(Math.max(0,tot-got))}</b></div><div>שולם<b>${ils(got)}</b></div><div>סה״כ ידוע<b>${ils(tot)}</b></div></div>
+<div class="pm2">פריטים בלי סכום לא נכללים בסה״כ</div>
+<h2>משכורת חודשית</h2>${sal.map(payCard).join('')||'<div class="msg">—</div>'}
+<h2>פרויקטים, בונוסים וחובות</h2>${oth.map(payCard).join('')||'<div class="msg">—</div>'}
+<form class="padd" id="padd"><b style="flex-basis:100%">הוספת פרויקט / תשלום</b><input name="t" placeholder="למשל: צביעת חדר אוכל" required><input name="a" inputmode="numeric" placeholder="סכום ₪"><select name="y"><option>פרויקט</option><option>בונוס</option><option>חוב</option><option>אחר</option></select><button>הוסף</button></form>`;
+document.querySelectorAll('.pn').forEach(fit)}
+function loadPay(){api('getPay').then(l=>{pays=l;payLoaded=true;if(document.body.classList.contains('pm'))renderPay()}).catch(e=>{$('pay').innerHTML='<div class="msg">לא הצלחתי לטעון תשלומים. לחץ 🔄</div>'})}
+async function savePayUI(id,patch){busy++;try{const r=await api('savePay',id,patch);pays=pays.map(p=>p.id===id?r:p);renderPay();toast('נשמר ✓')}catch(e){toast('השמירה נכשלה')}finally{busy--}}
+function setMode(pm){document.body.classList.toggle('pm',pm);$('pay').hidden=!pm;$('tbT').setAttribute('aria-pressed',!pm);$('tbP').setAttribute('aria-pressed',pm);if(pm){payLoaded?renderPay():0;loadPay()}window.scrollTo({top:0})}
+$('tbT').onclick=()=>setMode(false);$('tbP').onclick=()=>setMode(true);
+$('pay').addEventListener('change',e=>{const c=e.target.closest('[data-p]');if(!c)return;const id=c.dataset.p;
+if(e.target.matches('.pp'))savePayUI(id,{paid:String(nn(e.target.value)||'')});
+if(e.target.matches('.pa'))savePayUI(id,{amount:String(nn(e.target.value)||'')});
+if(e.target.matches('.pn'))savePayUI(id,{note:e.target.value})});
+$('pay').addEventListener('input',e=>{if(e.target.matches('.pn'))fit(e.target)});
+$('pay').addEventListener('click',e=>{if(!e.target.matches('.pfull'))return;const id=e.target.closest('[data-p]').dataset.p;const p=pays.find(x=>x.id===id);const a=nn(p.amount);
+savePayUI(id,a?{paid:String(a)}:{st:'שולם'})});
+$('pay').addEventListener('submit',async e=>{e.preventDefault();const f=e.target;const t=f.t.value.trim();if(!t)return;busy++;toast('שומר…');
+try{const p=await api('addPay',{title:t,amount:f.a.value,type:f.y.value});pays.push(p);renderPay();toast('נוסף ✓')}catch(_){toast('השמירה נכשלה')}finally{busy--}});
+$('inst').onclick=()=>{toast('מרענן…');document.body.classList.contains('pm')?loadPay():load()};
 load();setInterval(()=>{if(!document.hidden&&!busy&&!document.querySelector('dialog[open]'))load()},30000);
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)load()});
 let dp=null;addEventListener('beforeinstallprompt',e=>{e.preventDefault();dp=e;$('inApp').style.display='block'});
