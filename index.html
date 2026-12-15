@@ -122,6 +122,7 @@ dialog{border:0;border-radius:18px;background:var(--card);color:var(--ink);max-w
 dialog::backdrop{background:rgba(20,27,45,.7)}dialog img{max-width:100%;max-height:75vh;display:block;margin:auto;border-radius:10px}
 dialog b{font:600 20px var(--serif)}
 .dr{display:flex;gap:8px;justify-content:space-between;margin-top:12px}.dr button{flex:1;height:46px;border-radius:23px;padding:0 16px;border:1px solid var(--line);background:var(--paper);font-weight:500}
+#prYes,#outYes{background:var(--hd)!important;color:#fff!important;border-color:var(--hd)!important}
 #whoD .dr button:first-child{background:var(--ink);color:var(--paper);border-color:var(--ink)}
 
 /* תשלומים */
@@ -157,7 +158,7 @@ body.pm .tools,body.pm .comp,body.pm #list,body.pm .stats,body.pm .bar,body.pm .
 </head><body>
 <header class="hd"><div class="w">
 <div class="hd-top"><h1>תחזוקה <span class="place">ארחות יושר</span></h1>
-<div class="hd-act"><button id="inApp">התקנה</button><button id="meBtn" class="me" aria-label="החלפת משתמש"></button><button id="inst" aria-label="רענון"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 12a8 8 0 1 1-2.3-5.6M20 4v4.5h-4.5"/></svg></button></div></div>
+<div class="hd-act"><button id="inApp">התקנה</button><button id="meBtn" class="me" aria-label="החלפת משתמש"></button><button id="prBtn" aria-label="הדפסה"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 9V3h10v6M7 17H4v-7h16v7h-3M7 14h10v7H7z"/></svg></button><button id="inst" aria-label="רענון"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 12a8 8 0 1 1-2.3-5.6M20 4v4.5h-4.5"/></svg></button></div></div>
 <div class="stats"><button class="a" data-f="todo"><b id="cOpen">–</b>פתוחות</button><button data-f="urgent"><b id="cUrg">–</b>דחופות</button><button data-f="part"><b id="cPart">–</b>חלקית</button><button data-f="unk"><b id="cUnk">–</b>לבדוק</button><button data-f="done"><b id="cDone">–</b>בוצעו</button></div>
 <div class="bar"><i id="prog"></i></div><div class="pl" id="pl"></div>
 </div></header>
@@ -185,6 +186,7 @@ body.pm .tools,body.pm .comp,body.pm #list,body.pm .stats,body.pm .bar,body.pm .
 <dialog id="pinD"><form id="pinF"><b>קוד כניסה</b><input id="pinI" inputmode="numeric" style="display:block;width:100%;height:44px;margin:10px 0;border:1px solid var(--line);border-radius:8px;background:var(--bg);padding:0 10px;font-size:18px"><div class="dr"><button type="submit">כניסה</button></div></form></dialog>
 <dialog id="whoD"><b>מי משתמש בטלפון הזה?</b><div class="pm2" style="margin:6px 0 10px">הבחירה נשמרת בטלפון. כך יודעים מי ביצע ומי אישר תשלום.</div><div class="dr"><button data-w="I">ישראל</button><button data-w="A">איציק</button></div></dialog>
 <dialog id="outD"><b>להחליף משתמש?</b><div class="pm2" style="margin:6px 0 10px">אתה מחובר כרגע בשם <span id="outName"></span>.</div><div class="dr"><button id="outNo">ביטול</button><button id="outYes">כן, להחליף</button></div></dialog>
+<dialog id="prD"><b>להדפיס את המשימות הפתוחות?</b><div class="pm2" style="margin:6px 0 10px">נשלח קובץ PDF מסודר של כל המשימות הפתוחות למדפסת, דף אחד או שניים.</div><div class="dr"><button id="prNo">ביטול</button><button id="prYes">שלח להדפסה</button></div></dialog>
 <dialog id="pic"><img id="picImg" alt=""><div class="dr"><button id="picDel">הסר מהמשימה</button><button id="picX">סגור</button></div></dialog>
 <script>
 {
@@ -304,6 +306,8 @@ function loadPay(){api('getPay').then(l=>{pays=l;payLoaded=true;if(document.body
 async function savePayUI(id,patch){busy++;try{const r=await api('savePay',id,patch);pays=pays.map(p=>p.id===id?r:p);renderPay();toast(r.st==='נסגר'?'נסגר ✓ – שניכם אישרתם':'נשמר ✓')}catch(e){toast(e.message||'השמירה נכשלה')}finally{busy--}}
 function syncWho(){$('meBtn').textContent=who?WHO[who]:'בחר משתמש'}
 function setWho(w){who=w;try{localStorage.setItem('mt-who',who)}catch(_){}syncWho();render();if(document.body.classList.contains('pm'))renderPay()}
+$('prBtn').onclick=()=>$('prD').showModal();$('prNo').onclick=()=>$('prD').close();
+$('prYes').onclick=async()=>{$('prD').close();toast('שולח להדפסה…');try{await api('printOpen',who?WHO[who]:'');toast('נשלח להדפסה ✓')}catch(e){toast(e.message||'השליחה נכשלה')}};
 $('meBtn').onclick=()=>{if(!who)return askWho();$('outName').textContent=WHO[who];$('outD').showModal()};$('outNo').onclick=()=>$('outD').close();$('outYes').onclick=()=>{$('outD').close();askWho()};
 function askWho(){$('whoD').open||$('whoD').showModal()}
 document.querySelectorAll('#whoD [data-w]').forEach(b=>b.onclick=()=>{$('whoD').close();setWho(b.dataset.w)});
