@@ -32,7 +32,7 @@ h1{font-size:clamp(28px,6vw,42px);line-height:1.05;margin:0 0 4px;font-weight:80
 .pl{font-size:12px;opacity:.75;margin-top:4px}
 </style>
 <header><div class="w"><div class="top"><div><h1>תחזוקה – ארחות יושר</h1>
-<div class="sub">כתוב משימה בשורה למטה, צרף תמונה, וסמן מה בוצע</div></div><button id="inst">🔄</button></div>
+<div class="sub">כתוב משימה בשורה למטה, צרף תמונה, וסמן מה בוצע</div></div><div style="display:flex;gap:6px;flex:none"><button id="inApp" style="display:none;background:#fff;color:#06222e;border:0;border-radius:22px;height:40px;padding:0 14px;font-weight:700">⬇ התקן</button><button id="inst">🔄</button></div></div>
 <div class="stats"><button class="a" data-f="todo"><b id="cOpen">–</b>פתוחות</button><button data-f="urgent"><b id="cUrg">–</b>דחופות</button><button data-f="part"><b id="cPart">–</b>חלקית</button><button data-f="unk"><b id="cUnk">–</b>לבדוק</button><button data-f="done"><b id="cDone">–</b>בוצעו</button></div>
 <div class="bar"><i id="prog"></i></div><div class="pl" id="pl"></div></div></header>
 <style>
@@ -186,6 +186,9 @@ $('q').addEventListener('input',render);
 $('inst').onclick=()=>{toast('מרענן…');load()};
 load();setInterval(()=>{if(!document.hidden&&!busy&&!document.querySelector('dialog[open]'))load()},30000);
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)load()});
+let dp=null;addEventListener('beforeinstallprompt',e=>{e.preventDefault();dp=e;$('inApp').style.display='block'});
+$('inApp').onclick=async()=>{if(!dp)return;dp.prompt();await dp.userChoice;dp=null;$('inApp').style.display='none'};
+addEventListener('appinstalled',()=>{$('inApp').style.display='none';toast('האפליקציה הותקנה ✓')});
 if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
 }
 </script></body></html>
