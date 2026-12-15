@@ -1,0 +1,191 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#06222e">
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
+<title>תחזוקה ארחות יושר</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Heebo:wght@400;500;700;800&display=swap">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#dff1f7,#06222e);--card:light-dark(#fff,#0c3242);--ink:light-dark(#06222e,#e6f4f9);--mut:light-dark(#4f6b77,#9dbac6);--line:light-dark(#c6e1ea,#184a5c);--acc:#ff2e7e;--ok:light-dark(#0f7a4a,#5fd39b);--part:light-dark(#9a6400,#f3c15a)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Heebo,Arial,sans-serif;overflow-x:clip}
+button,input,select,textarea{font:inherit;color:inherit}button{cursor:pointer}
+:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+.w{max-width:1000px;margin:0 auto}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style></head><body>
+<style>
+header{background:var(--ink);color:var(--bg);padding:20px 16px 16px}
+.top{display:flex;justify-content:space-between;gap:10px;align-items:flex-start}
+h1{font-size:clamp(28px,6vw,42px);line-height:1.05;margin:0 0 4px;font-weight:800}
+.sub{opacity:.8;font-size:14px}
+#inst{display:block;background:var(--acc);color:#fff;border:0;border-radius:22px;height:40px;padding:0 14px;font-weight:700;flex:none}
+.stats{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px;margin-top:14px}
+.stats button{background:light-dark(#0c3242,#dff1f7);color:light-dark(#dff1f7,#06222e);border:0;border-radius:10px;padding:6px 8px;font-size:12px;text-align:start}
+.stats b{display:block;font-size:24px;line-height:1.1}
+.stats .a b{color:var(--acc)}
+.bar{height:8px;border-radius:4px;background:light-dark(#0c3242,#c6e1ea);margin-top:10px;overflow:hidden}
+.bar i{display:block;height:100%;background:var(--acc);width:0;transition:width .4s}
+.pl{font-size:12px;opacity:.75;margin-top:4px}
+</style>
+<header><div class="w"><div class="top"><div><h1>תחזוקה – ארחות יושר</h1>
+<div class="sub">כתוב משימה בשורה למטה, צרף תמונה, וסמן מה בוצע</div></div><button id="inst">🔄</button></div>
+<div class="stats"><button class="a" data-f="todo"><b id="cOpen">–</b>פתוחות</button><button data-f="urgent"><b id="cUrg">–</b>דחופות</button><button data-f="part"><b id="cPart">–</b>חלקית</button><button data-f="unk"><b id="cUnk">–</b>לבדוק</button><button data-f="done"><b id="cDone">–</b>בוצעו</button></div>
+<div class="bar"><i id="prog"></i></div><div class="pl" id="pl"></div></div></header>
+<style>
+.tools{position:sticky;top:0;z-index:3;background:var(--bg);border-bottom:1px solid var(--line);padding:8px 16px}
+.tools .w{display:flex;gap:6px;align-items:center;overflow-x:auto;scrollbar-width:none}
+.chip{flex:none;border:1px solid var(--line);background:var(--card);border-radius:20px;padding:0 13px;height:38px;font-size:14px}
+.chip[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+#q{flex:1 0 150px;height:38px;border:1px solid var(--line);border-radius:20px;padding:0 13px;background:var(--card);font-size:16px}
+</style>
+<div class="tools"><div class="w">
+<input id="q" type="search" placeholder="חיפוש…" aria-label="חיפוש">
+<button class="chip" data-f="todo" aria-pressed="true">לטיפול</button>
+<button class="chip" data-f="urgent" aria-pressed="false">דחוף</button>
+<button class="chip" data-f="new" aria-pressed="false">חדשות</button>
+<button class="chip" data-f="done" aria-pressed="false">בוצע</button>
+<button class="chip" data-f="all" aria-pressed="false">הכל</button>
+</div></div>
+<style>
+main{padding:4px 16px 150px}
+h2{font-size:18px;margin:20px 0 8px;display:flex;gap:8px;align-items:baseline;cursor:pointer;user-select:none}
+h2 small{color:var(--mut);font-weight:400;font-size:14px}h2::after{content:'▾';color:var(--mut);font-size:14px}h2.c::after{content:'◂'}
+.t{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:10px 12px;margin-bottom:8px;display:grid;grid-template-columns:44px minmax(0,1fr);gap:4px 10px}
+.t.urg{border-inline-start:4px solid var(--acc)}.t.done{opacity:.6}.t.done .tx{text-decoration:line-through}.t.fresh{animation:fl 1.6s}
+@keyframes fl{from{box-shadow:0 0 0 4px var(--acc)}}
+.ck{width:44px;height:44px;border-radius:50%;border:2px solid var(--line);background:none;font-size:20px;font-weight:800;color:var(--ok)}
+.t.done .ck{background:var(--ok);border-color:var(--ok);color:var(--card)}
+.tx{font-weight:500;outline:0;border-radius:6px}.tx[contenteditable=true]{background:var(--bg);padding:2px 6px}
+.mt{color:var(--mut);font-size:13px;display:flex;flex-wrap:wrap;gap:6px 10px;align-items:center;margin-top:4px}
+.st{border:1px solid var(--line);border-radius:14px;padding:0 8px;height:34px;background:var(--bg);font-size:13px}
+.st.open{color:var(--acc);font-weight:700}.st.part{color:var(--part)}.st.done{color:var(--ok)}
+.ib{border:1px solid var(--line);background:var(--bg);border-radius:14px;height:34px;padding:0 9px;font-size:13px}
+.ib.on{background:var(--acc);color:#fff;border-color:var(--acc)}
+.nw{background:var(--acc);color:#fff;border-radius:8px;padding:0 6px;font-size:11px;font-weight:700}
+.ph{display:flex;gap:6px;margin-top:6px;flex-wrap:wrap}.ph img{height:76px;width:76px;object-fit:cover;border-radius:8px;cursor:zoom-in;background:var(--line)}
+.nt{grid-column:2;width:100%;border:1px dashed var(--line);border-radius:8px;background:transparent;padding:6px 8px;font-size:16px;resize:none;min-height:38px;overflow:hidden}
+.msg{color:var(--mut);text-align:center;padding:30px 0}
+</style>
+<main class="w" id="list"><div class="msg">טוען משימות…</div></main>
+<style>
+.comp{position:fixed;inset-inline:0;bottom:0;z-index:4;background:var(--card);border-top:1px solid var(--line);padding:8px 10px calc(8px + env(safe-area-inset-bottom))}
+.comp .w{display:flex;flex-direction:column;gap:6px}
+.guess{display:none;gap:6px;align-items:center;font-size:13px;color:var(--mut);flex-wrap:wrap}
+.guess select,.guess input{height:34px;border:1px solid var(--line);border-radius:14px;background:var(--bg);padding:0 8px;font-size:14px;max-width:48vw}
+.prev{display:flex;gap:6px;flex-wrap:wrap}.prev span{position:relative}.prev img{height:56px;width:56px;object-fit:cover;border-radius:8px}
+.prev button{position:absolute;top:-6px;inset-inline-end:-6px;width:24px;height:24px;border-radius:50%;border:0;background:var(--ink);color:var(--bg);font-size:13px;line-height:1}
+.row{display:flex;gap:6px;align-items:flex-end}
+#cIn{flex:1;border:1px solid var(--line);border-radius:22px;background:var(--bg);padding:9px 14px;font-size:16px;resize:none;max-height:120px;min-height:44px}
+.rb{width:44px;height:44px;border-radius:50%;border:0;flex:none;font-size:20px;display:grid;place-items:center;background:var(--bg)}
+#send{background:var(--acc);color:#fff}#send:disabled{opacity:.4}
+.toast{position:fixed;bottom:110px;inset-inline:0;margin:auto;width:max-content;max-width:90vw;background:var(--ink);color:var(--bg);padding:8px 16px;border-radius:20px;font-size:14px;z-index:6;display:none}
+dialog{border:0;border-radius:14px;background:var(--card);color:var(--ink);max-width:min(94vw,820px);padding:10px}
+dialog::backdrop{background:rgba(0,0,0,.75)}dialog img{max-width:100%;max-height:78vh;display:block;margin:auto;border-radius:8px}
+.dr{display:flex;gap:8px;justify-content:space-between;margin-top:8px}.dr button{height:44px;border-radius:22px;padding:0 16px;border:1px solid var(--line);background:var(--bg)}
+</style>
+<div class="comp"><div class="w">
+<div class="guess" id="guess">נושא: <select id="gS" aria-label="נושא"></select> מיקום: <input id="gL" placeholder="—" aria-label="מיקום"><button class="ib" id="gU" type="button">דחוף</button></div>
+<div class="prev" id="prev"></div>
+<div class="row"><button class="rb" id="att" aria-label="צרף תמונה" type="button">📷</button>
+<textarea id="cIn" rows="1" placeholder="משימה חדשה… (למשל: חדר 22 חור בקיר)" aria-label="משימה חדשה"></textarea>
+<button class="rb" id="send" aria-label="שלח" disabled>➤</button></div>
+<input type="file" id="fileC" accept="image/*" multiple hidden><input type="file" id="fileT" accept="image/*" multiple hidden>
+</div></div>
+<div class="toast" id="toast"></div>
+<dialog id="pinD"><form id="pinF"><b>קוד כניסה</b><input id="pinI" inputmode="numeric" style="display:block;width:100%;height:44px;margin:10px 0;border:1px solid var(--line);border-radius:8px;background:var(--bg);padding:0 10px;font-size:18px"><div class="dr"><button type="submit">כניסה</button></div></form></dialog>
+<dialog id="pic"><img id="picImg" alt=""><div class="dr"><button id="picDel">הסר מהמשימה</button><button id="picX">סגור</button></div></dialog>
+<script>
+{
+const ST={open:'פתוח',part:'בוצע חלקית',unk:'לבדוק אם בוצע',done:'בוצע'};
+const SECS=['דחוף להיום – 15.12','בקשות ההנהלה – מייל מא. רוזנברג','חדר רמים – מה נשאר','ביטחון, שערים ומנעולים','חשמל, תאורה, תקשורת ומצלמות','קירות, נגרות, צבע וחלונות','שירותים, מטבח ואינסטלציה','פרויקטים והחלטות פתוחות','כספים','כללי'];
+const KW=[[4,/מנעול|שער|צילינדר|ידית|קודן|מפתח|דלת|בריח|מגנט|נעיל|ננעל|לחצן/],[5,/תאור|מנור|חשמל|שקע|כבל|מצלמ|טלפון|מזגן|מתג|נור|פרופלור|רשת|מפצל/],[7,/שירותים|ברז|נזיל|כיור|סתימ|מים|מתקן|נייר|מטבח|מיחם|קולר|ניקוז/],[6,/קיר|חור|צבע|גבס|חלון|מיטה|מדף|מתלה|ספסל|שולחן|כס|גדר|משקוף|ארון|טיח|וילון|ריצוף/]];
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const $=id=>document.getElementById(id);
+const today=()=>{const d=new Date();return d.getDate()+'.'+(d.getMonth()+1)};
+let tasks=new Map(),filter='todo',collapsed=new Set(),pend=[],photoTask=null,lb=null,fresh=null,manual={s:false,l:false},gUrg=false,pin='',busy=0;
+const thumbs=new Map();
+try{collapsed=new Set(JSON.parse(localStorage.getItem('mt-col')||'[]'));pin=localStorage.getItem('mt-pin')||''}catch(_){}
+const toast=m=>{const t=$('toast');t.textContent=m;t.style.display='block';clearTimeout(toast.h);toast.h=setTimeout(()=>t.style.display='none',2600)};
+// קריאה לשרת (Apps Script)
+const EXEC='https://script.google.com/macros/s/AKfycbyxBB1Nb35Did1dyM_nYUDoNoTlrcP2k0HuEBH9FPmf16_kpBe-GQDl8FOZmSsQtVIf/exec';
+const api=async(fn,...a)=>{const r=await fetch(EXEC,{method:'POST',body:JSON.stringify({fn,args:[pin,...a]}),headers:{'Content-Type':'text/plain;charset=utf-8'},credentials:'omit',redirect:'follow'});const j=await r.json();if(!j.ok){if(/קוד שגוי/.test(j.error))askPin();throw new Error(j.error)}return j.data};
+function askPin(){$('pinD').open||$('pinD').showModal()}
+$('pinF').onsubmit=e=>{e.preventDefault();pin=$('pinI').value.trim();try{localStorage.setItem('mt-pin',pin)}catch(_){}$('pinD').close();load()};
+function stats(){const c={open:0,part:0,unk:0,done:0,urg:0};for(const t of tasks.values()){c[t.st]++;if(t.urgent&&t.st!=='done')c.urg++}
+$('cOpen').textContent=c.open;$('cPart').textContent=c.part;$('cUnk').textContent=c.unk;$('cDone').textContent=c.done;$('cUrg').textContent=c.urg;
+const n=tasks.size||1;$('prog').style.width=(100*c.done/n)+'%';$('pl').textContent=`${c.done} מתוך ${tasks.size} בוצעו`}
+function card(t){const ph=(t.photos||[]).filter(x=>/^[\w-]+$/.test(x)).map(p=>`<img data-f="${esc(p)}" alt="תמונה" ${thumbs.has(p)?`src="${thumbs.get(p)}"`:''}>`).join('');
+return `<div class="t${t.st==='done'?' done':''}${t.urgent?' urg':''}${t.id===fresh?' fresh':''}" data-id="${esc(t.id)}"><button class="ck" aria-label="סמן כבוצע">${t.st==='done'?'✓':''}</button>
+<div><div class="tx">${t.isNew?'<span class="nw">חדש</span> ':''}${esc(t.task)}</div>
+<div class="mt"><select class="st ${esc(t.st)}" aria-label="סטטוס">${Object.entries(ST).map(([k,v])=>`<option value="${k}"${k===t.st?' selected':''}>${v}</option>`).join('')}</select>
+<button class="ib${t.urgent?' on':''}" data-a="urg">דחוף</button><button class="ib" data-a="pic" aria-label="הוסף תמונה">📷+</button><button class="ib" data-a="edit" aria-label="ערוך טקסט">✎</button>
+${t.loc?`<span>📍 ${esc(t.loc)}</span>`:''}<span>${esc(t.date)}</span>${t.st==='done'&&t.doneAt?`<span>✓ ${esc(t.doneAt)}</span>`:''}</div>${ph?`<div class="ph">${ph}</div>`:''}</div>
+<textarea class="nt" rows="1" placeholder="הערה…">${esc(t.note)}</textarea></div>`}
+function render(){const q=$('q').value.trim();const by={};
+for(const t of [...tasks.values()].sort((a,b)=>(a.si-b.si)||((b.urgent?1:0)-(a.urgent?1:0))||(a.n-b.n))){
+const f=filter;if(f==='todo'&&t.st==='done')continue;if(f==='done'&&t.st!=='done')continue;if(f==='urgent'&&!(t.urgent&&t.st!=='done'))continue;
+if(f==='new'&&!t.isNew)continue;if((f==='part'||f==='unk')&&t.st!==f)continue;
+if(q&&!(t.task+' '+t.loc+' '+t.note).includes(q))continue;(by[t.si]??=[]).push(card(t))}
+const keys=Object.keys(by).sort((a,b)=>a-b),open=!!q||filter!=='todo';
+$('list').innerHTML=keys.length?keys.map(k=>`<h2 data-s="${k}" class="${!open&&collapsed.has(+k)?'c':''}">${esc(SECS[k-1]||'כללי')}<small>${by[k].length}</small></h2>${!open&&collapsed.has(+k)?'':by[k].join('')}`).join(''):'<div class="msg">אין משימות להצגה</div>';
+document.querySelectorAll('.nt').forEach(fit);stats();loadThumbs();
+if(fresh){document.querySelector(`.t[data-id="${fresh}"]`)?.scrollIntoView({block:'center'});fresh=null}}
+function loadThumbs(){document.querySelectorAll('.ph img:not([src])').forEach(img=>{const f=img.dataset.f;if(thumbs.has(f)||img.dataset.l)return;img.dataset.l=1;
+api('getPhoto',f,false).then(u=>{thumbs.set(f,u);document.querySelectorAll(`.ph img[data-f="${f}"]`).forEach(i=>i.src=u)}).catch(()=>{})})}
+const fit=e=>{e.style.height='auto';e.style.height=e.scrollHeight+'px'};
+async function save(id,patch){const t=tasks.get(id);if(!t)return;Object.assign(t,patch);render();busy++;
+try{const r=await api('saveTask',id,patch);tasks.set(id,r)}catch(e){toast('השמירה נכשלה – בדוק חיבור')}finally{busy--}}
+function load(){api('getAll').then(list=>{if(busy)return;const ae=document.activeElement;tasks=new Map(list.map(t=>[t.id,t]));
+if(ae?.matches('.nt')||ae?.getAttribute('contenteditable')==='true')return stats();render()}).catch(e=>{if(!tasks.size)$('list').innerHTML='<div class="msg">לא הצלחתי לטעון. לחץ 🔄</div>'})}
+async function shrink(file){try{const bmp=await createImageBitmap(file,{imageOrientation:'from-image'});const s=Math.min(1,1600/Math.max(bmp.width,bmp.height));
+const c=document.createElement('canvas');c.width=Math.round(bmp.width*s);c.height=Math.round(bmp.height*s);c.getContext('2d').drawImage(bmp,0,0,c.width,c.height);
+return c.toDataURL('image/jpeg',.82).split(',')[1]}catch(_){return await new Promise(r=>{const fr=new FileReader();fr.onload=()=>r(String(fr.result).split(',')[1]);fr.readAsDataURL(file)})}}
+async function up(id,files){let t=null;for(const f of files){try{t=await api('uploadPhoto',id,await shrink(f),'image/jpeg')}catch(e){toast('העלאת תמונה נכשלה')}}if(t){tasks.set(id,t);render();toast('התמונה נוספה ✓')}}
+function guess(){const v=$('cIn').value;$('send').disabled=!v.trim()&&!pend.length;$('guess').style.display=v.trim()?'flex':'none';
+if(!manual.s){const g=KW.find(([,r])=>r.test(v));$('gS').value=g?g[0]:10}
+if(!manual.l){const m=v.match(/(חדר"?ש\s*[א-ת]{1,8}|חדר\s*\d+|חדר רבנים|חדר רמים|חדר משחקים|מכינה|מטבח|מחסן|חדר אוכל|בית מדרש|לובי|חצר|שירותים)/);$('gL').value=m?m[1]:''}
+if(/דחוף/.test(v)&&!gUrg){gUrg=true;$('gU').classList.add('on')}}
+function prev(){$('prev').innerHTML=pend.map((p,i)=>`<span><img src="${p.u}" alt=""><button data-i="${i}" aria-label="הסר">×</button></span>`).join('');guess()}
+$('gS').innerHTML=SECS.map((s,i)=>`<option value="${i+1}">${esc(s)}</option>`).join('');
+$('cIn').addEventListener('input',e=>{fit(e.target);guess()});
+$('gS').onchange=()=>manual.s=true;$('gL').oninput=()=>manual.l=true;$('gU').onclick=()=>{gUrg=!gUrg;$('gU').classList.toggle('on',gUrg)};
+$('att').onclick=()=>$('fileC').click();
+$('fileC').onchange=e=>{for(const f of e.target.files)pend.push({f,u:URL.createObjectURL(f)});e.target.value='';prev()};
+$('prev').onclick=e=>{const b=e.target.closest('button');if(b){URL.revokeObjectURL(pend[b.dataset.i].u);pend.splice(b.dataset.i,1);prev()}};
+$('cIn').addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.shiftKey&&matchMedia('(pointer:fine)').matches){e.preventDefault();$('send').click()}});
+$('send').onclick=async()=>{let txt=$('cIn').value.trim();if(!txt&&!pend.length)return;if(!txt)txt='משימה מתמונה';
+$('send').disabled=true;const files=pend.map(p=>p.f);const si=+$('gS').value;
+const draft={si,sec:SECS[si-1],task:txt,loc:$('gL').value.trim(),urgent:gUrg};
+$('cIn').value='';fit($('cIn'));pend.forEach(p=>URL.revokeObjectURL(p.u));pend=[];prev();manual={s:false,l:false};gUrg=false;$('gU').classList.remove('on');
+collapsed.delete(si);busy++;toast('שומר…');
+try{const t=await api('addTask',draft);tasks.set(t.id,t);fresh=t.id;render();toast('נוספה משימה ✓');if(files.length){toast('מעלה תמונות…');await up(t.id,files)}}
+catch(_){toast('השמירה נכשלה');$('cIn').value=txt}finally{busy--}};
+document.addEventListener('click',async e=>{const c=e.target.closest('.t'),id=c?.dataset.id,t=id&&tasks.get(id);
+if(e.target.closest('.ck')&&t)return save(id,t.st==='done'?{st:'open'}:{st:'done',doneAt:today(),isNew:false});
+const a=e.target.closest('[data-a]')?.dataset.a;
+if(a==='urg'&&t)return save(id,{urgent:!t.urgent});
+if(a==='pic'&&t){photoTask=id;return $('fileT').click()}
+if(a==='edit'&&t){const tx=c.querySelector('.tx');tx.textContent=t.task;tx.contentEditable='true';tx.focus();
+tx.addEventListener('blur',()=>{tx.contentEditable='false';const v=tx.textContent.trim();if(v&&v!==t.task)save(id,{task:v});else render()},{once:true});return}
+const ch=e.target.closest('[data-f]:not(img)');if(ch){filter=ch.dataset.f;document.querySelectorAll('.chip').forEach(b=>b.setAttribute('aria-pressed',b.dataset.f===filter));window.scrollTo({top:0});return render()}
+const h=e.target.closest('h2[data-s]');if(h&&filter==='todo'&&!$('q').value){const s=+h.dataset.s;collapsed.has(s)?collapsed.delete(s):collapsed.add(s);try{localStorage.setItem('mt-col',JSON.stringify([...collapsed]))}catch(_){}return render()}
+if(e.target.matches('.ph img')&&t){const f=e.target.dataset.f;lb={id,f};$('picImg').src=e.target.src||'';$('pic').showModal();api('getPhoto',f,true).then(u=>{if(lb?.f===f)$('picImg').src=u}).catch(()=>{})}});
+$('fileT').onchange=async e=>{const files=[...e.target.files];e.target.value='';if(files.length&&photoTask){toast('מעלה תמונות…');await up(photoTask,files)}};
+$('picX').onclick=()=>$('pic').close();
+$('picDel').onclick=async()=>{if(!lb)return;const {id,f}=lb;$('pic').close();const t=tasks.get(id);if(t){t.photos=t.photos.filter(x=>x!==f);render()}
+try{tasks.set(id,await api('removePhoto',id,f));render()}catch(_){toast('לא הצלחתי להסיר')}};
+document.addEventListener('input',e=>{if(e.target.matches('.nt'))fit(e.target)});
+document.addEventListener('change',e=>{const c=e.target.closest('.t');if(!c)return;
+if(e.target.matches('.st'))save(c.dataset.id,{st:e.target.value,...(e.target.value==='done'?{doneAt:today(),isNew:false}:{})});
+if(e.target.matches('.nt'))save(c.dataset.id,{note:e.target.value})});
+$('q').addEventListener('input',render);
+$('inst').onclick=()=>{toast('מרענן…');load()};
+load();setInterval(()=>{if(!document.hidden&&!busy&&!document.querySelector('dialog[open]'))load()},30000);
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)load()});
+if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
+}
+</script></body></html>
