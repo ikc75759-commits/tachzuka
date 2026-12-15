@@ -30,9 +30,14 @@ h1{font-size:clamp(28px,6vw,42px);line-height:1.05;margin:0 0 4px;font-weight:80
 .bar{height:8px;border-radius:4px;background:light-dark(#0c3242,#c6e1ea);margin-top:10px;overflow:hidden}
 .bar i{display:block;height:100%;background:var(--acc);width:0;transition:width .4s}
 .pl{font-size:12px;opacity:.75;margin-top:4px}
+.whoSel{display:inline-flex;gap:4px;margin-top:8px;background:rgba(255,255,255,.12);border-radius:20px;padding:3px}
+.whoSel button{border:0;border-radius:16px;height:34px;padding:0 16px;background:transparent;color:inherit;font-weight:700}
+.whoSel button[aria-pressed=true]{background:var(--acc);color:#fff}
+.t.recent{border:2px solid var(--ok)}.dby{color:var(--ok);font-weight:700}.seen{height:34px;border-radius:14px;border:0;background:var(--ok);color:var(--card);padding:0 12px;font-weight:700}
 </style>
 <header><div class="w"><div class="top"><div><h1>תחזוקה – ארחות יושר</h1>
-<div class="sub">כתוב משימה בשורה למטה, צרף תמונה, וסמן מה בוצע</div></div><div style="display:flex;gap:6px;flex:none"><button id="inApp" style="display:none;background:#fff;color:#06222e;border:0;border-radius:22px;height:40px;padding:0 14px;font-weight:700">⬇ התקן</button><button id="inst">🔄</button></div></div>
+<div class="sub">כתוב משימה בשורה למטה, צרף תמונה, וסמן מה בוצע</div>
+<div class="whoSel" role="group" aria-label="מי משתמש"><button data-who="I">ישראל</button><button data-who="A">איציק</button></div></div><div style="display:flex;gap:6px;flex:none"><button id="inApp" style="display:none;background:#fff;color:#06222e;border:0;border-radius:22px;height:40px;padding:0 14px;font-weight:700">⬇ התקן</button><button id="inst">🔄</button></div></div>
 <div class="stats"><button class="a" data-f="todo"><b id="cOpen">–</b>פתוחות</button><button data-f="urgent"><b id="cUrg">–</b>דחופות</button><button data-f="part"><b id="cPart">–</b>חלקית</button><button data-f="unk"><b id="cUnk">–</b>לבדוק</button><button data-f="done"><b id="cDone">–</b>בוצעו</button></div>
 <div class="bar"><i id="prog"></i></div><div class="pl" id="pl"></div></div></header>
 <style>
@@ -51,6 +56,8 @@ body.pm .tools,body.pm .comp,body.pm #list,body.pm .stats,body.pm .bar,body.pm .
 .prow input{width:110px;height:40px;border:1px solid var(--line);border-radius:10px;background:var(--bg);padding:0 8px;font-size:16px}
 .pst{border-radius:12px;padding:2px 10px;font-size:13px;font-weight:700}
 .pst.ok{background:var(--ok);color:var(--card)}.pst.part{background:var(--part);color:var(--card)}.pst.no{background:var(--acc);color:#fff}
+.okb{border:1px dashed var(--line);border-radius:12px;padding:2px 10px;font-size:13px;color:var(--mut)}.okb.on{border-style:solid;border-color:var(--ok);color:var(--ok);font-weight:700}
+.pconf{height:40px;border-radius:20px;border:0;background:var(--ink);color:var(--bg);padding:0 14px;font-weight:700}.pwho{border:1px solid var(--line);background:var(--card);border-radius:12px;font-size:12px;padding:0 8px}
 .pfull{height:40px;border-radius:20px;border:0;background:var(--ok);color:var(--card);padding:0 14px;font-weight:700}
 .pn{width:100%;margin-top:8px;border:1px dashed var(--line);border-radius:8px;background:transparent;padding:6px 8px;font-size:15px;resize:none}
 .padd{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:10px 12px;margin-top:18px;display:flex;flex-wrap:wrap;gap:8px;align-items:center}
@@ -122,6 +129,7 @@ dialog::backdrop{background:rgba(0,0,0,.75)}dialog img{max-width:100%;max-height
 </div></div>
 <div class="toast" id="toast"></div>
 <dialog id="pinD"><form id="pinF"><b>קוד כניסה</b><input id="pinI" inputmode="numeric" style="display:block;width:100%;height:44px;margin:10px 0;border:1px solid var(--line);border-radius:8px;background:var(--bg);padding:0 10px;font-size:18px"><div class="dr"><button type="submit">כניסה</button></div></form></dialog>
+<dialog id="whoD"><b>מי משתמש בטלפון הזה?</b><div class="pm2" style="margin:6px 0 10px">נשאל פעם אחת. כך יודעים מי אישר כל תשלום.</div><div class="dr"><button data-w="I">ישראל</button><button data-w="A">איציק</button></div></dialog>
 <dialog id="pic"><img id="picImg" alt=""><div class="dr"><button id="picDel">הסר מהמשימה</button><button id="picX">סגור</button></div></dialog>
 <script>
 {
@@ -133,6 +141,8 @@ const $=id=>document.getElementById(id);
 const today=()=>{const d=new Date();return d.getDate()+'.'+(d.getMonth()+1)};
 let tasks=new Map(),filter='todo',collapsed=new Set(),pend=[],photoTask=null,lb=null,fresh=null,manual={s:false,l:false},gUrg=false,pin='',busy=0;
 const thumbs=new Map();
+let who='';try{who=localStorage.getItem('mt-who')||''}catch(_){}
+const WHO={I:'ישראל',A:'איציק'};
 try{collapsed=new Set(JSON.parse(localStorage.getItem('mt-col')||'[]'));pin=localStorage.getItem('mt-pin')||''}catch(_){}
 const toast=m=>{const t=$('toast');t.textContent=m;t.style.display='block';clearTimeout(toast.h);toast.h=setTimeout(()=>t.style.display='none',2600)};
 // קריאה לשרת (Apps Script)
@@ -144,19 +154,20 @@ function stats(){const c={open:0,part:0,unk:0,done:0,urg:0};for(const t of tasks
 $('cOpen').textContent=c.open;$('cPart').textContent=c.part;$('cUnk').textContent=c.unk;$('cDone').textContent=c.done;$('cUrg').textContent=c.urg;
 const n=tasks.size||1;$('prog').style.width=(100*c.done/n)+'%';$('pl').textContent=`${c.done} מתוך ${tasks.size} בוצעו`}
 function card(t){const ph=(t.photos||[]).filter(x=>/^[\w-]+$/.test(x)).map(p=>`<img data-f="${esc(p)}" alt="תמונה" ${thumbs.has(p)?`src="${thumbs.get(p)}"`:''}>`).join('');
-return `<div class="t${t.st==='done'?' done':''}${t.urgent?' urg':''}${t.id===fresh?' fresh':''}" data-id="${esc(t.id)}"><button class="ck" aria-label="סמן כבוצע">${t.st==='done'?'✓':''}</button>
+return `<div class="t${isRecent(t)?' recent':t.st==='done'?' done':''}${t.urgent?' urg':''}${t.id===fresh?' fresh':''}" data-id="${esc(t.id)}"><button class="ck" aria-label="סמן כבוצע">${t.st==='done'?'✓':''}</button>
 <div><div class="tx">${t.isNew?'<span class="nw">חדש</span> ':''}${esc(t.task)}</div>
 <div class="mt"><select class="st ${esc(t.st)}" aria-label="סטטוס">${Object.entries(ST).map(([k,v])=>`<option value="${k}"${k===t.st?' selected':''}>${v}</option>`).join('')}</select>
 <button class="ib${t.urgent?' on':''}" data-a="urg">דחוף</button><button class="ib" data-a="pic" aria-label="הוסף תמונה">📷+</button><button class="ib" data-a="edit" aria-label="ערוך טקסט">✎</button>
-${t.loc?`<span>📍 ${esc(t.loc)}</span>`:''}<span>${esc(t.date)}</span>${t.st==='done'&&t.doneAt?`<span>✓ ${esc(t.doneAt)}</span>`:''}</div>${ph?`<div class="ph">${ph}</div>`:''}</div>
+${t.loc?`<span>📍 ${esc(t.loc)}</span>`:''}<span>${esc(t.date)}</span>${t.st==='done'&&t.doneAt?`<span class="dby">✓ ${t.doneBy?'בוצע ע״י '+WHO[t.doneBy]+' ':''}${esc(t.doneAt)}</span>`:''}${isRecent(t)?'<button class="seen" data-a="seen">👁 ראיתי</button>':''}</div>${ph?`<div class="ph">${ph}</div>`:''}</div>
 <textarea class="nt" rows="1" placeholder="הערה…">${esc(t.note)}</textarea></div>`}
+const isRecent=t=>t.st==='done'&&t.doneBy==='A'&&t.seen!=='כן'&&who==='I';
 function render(){const q=$('q').value.trim();const by={};
 for(const t of [...tasks.values()].sort((a,b)=>(a.si-b.si)||((b.urgent?1:0)-(a.urgent?1:0))||(a.n-b.n))){
-const f=filter;if(f==='todo'&&t.st==='done')continue;if(f==='done'&&t.st!=='done')continue;if(f==='urgent'&&!(t.urgent&&t.st!=='done'))continue;
+const f=filter,rec=isRecent(t);if(f==='todo'&&t.st==='done'&&!rec)continue;if(f==='done'&&t.st!=='done')continue;if(f==='urgent'&&!(t.urgent&&t.st!=='done'))continue;
 if(f==='new'&&!t.isNew)continue;if((f==='part'||f==='unk')&&t.st!==f)continue;
-if(q&&!(t.task+' '+t.loc+' '+t.note).includes(q))continue;const k=(t.urgent&&t.st!=='done')?0:t.si;(by[k]??=[]).push(card(t))}
+if(q&&!(t.task+' '+t.loc+' '+t.note).includes(q))continue;const k=rec?-1:(t.urgent&&t.st!=='done')?0:t.si;(by[k]??=[]).push(card(t))}
 const keys=Object.keys(by).sort((a,b)=>a-b),open=!!q||filter!=='todo';
-$('list').innerHTML=keys.length?keys.map(k=>`<h2 data-s="${k}" class="${!open&&collapsed.has(+k)?'c':''}">${+k===0?'🔴 דחוף':esc(SECS[k-1]||'כללי')}<small>${by[k].length}</small></h2>${!open&&collapsed.has(+k)?'':by[k].join('')}`).join(''):'<div class="msg">אין משימות להצגה</div>';
+$('list').innerHTML=keys.length?keys.map(k=>`<h2 data-s="${k}" class="${!open&&collapsed.has(+k)?'c':''}">${+k===-1?'✅ בוצע עכשיו ע״י איציק':+k===0?'🔴 דחוף':esc(SECS[k-1]||'כללי')}<small>${by[k].length}</small></h2>${!open&&collapsed.has(+k)?'':by[k].join('')}`).join(''):'<div class="msg">אין משימות להצגה</div>';
 document.querySelectorAll('.nt').forEach(fit);stats();loadThumbs();
 if(fresh){document.querySelector(`.t[data-id="${fresh}"]`)?.scrollIntoView({block:'center'});fresh=null}}
 function loadThumbs(){document.querySelectorAll('.ph img:not([src])').forEach(img=>{const f=img.dataset.f;if(thumbs.has(f)||img.dataset.l)return;img.dataset.l=1;
@@ -190,7 +201,8 @@ collapsed.delete(si);busy++;toast('שומר…');
 try{const t=await api('addTask',draft);tasks.set(t.id,t);fresh=t.id;render();toast('נוספה משימה ✓');if(files.length){toast('מעלה תמונות…');await up(t.id,files)}}
 catch(_){toast('השמירה נכשלה');$('cIn').value=txt}finally{busy--}};
 document.addEventListener('click',async e=>{const c=e.target.closest('.t'),id=c?.dataset.id,t=id&&tasks.get(id);
-if(e.target.closest('.ck')&&t)return save(id,t.st==='done'?{st:'open'}:{st:'done',doneAt:today(),isNew:false});
+if(e.target.closest('.ck')&&t)return save(id,t.st==='done'?{st:'open',doneBy:'',seen:''}:{st:'done',doneAt:today(),isNew:false,doneBy:who,seen:who==='I'?'כן':''});
+if(e.target.closest('[data-a=seen]')&&t)return save(id,{seen:'כן'});
 const a=e.target.closest('[data-a]')?.dataset.a;
 if(a==='urg'&&t)return save(id,{urgent:!t.urgent});
 if(a==='pic'&&t){photoTask=id;return $('fileT').click()}
@@ -205,33 +217,42 @@ $('picDel').onclick=async()=>{if(!lb)return;const {id,f}=lb;$('pic').close();con
 try{tasks.set(id,await api('removePhoto',id,f));render()}catch(_){toast('לא הצלחתי להסיר')}};
 document.addEventListener('input',e=>{if(e.target.matches('.nt'))fit(e.target)});
 document.addEventListener('change',e=>{const c=e.target.closest('.t');if(!c)return;
-if(e.target.matches('.st'))save(c.dataset.id,{st:e.target.value,...(e.target.value==='done'?{doneAt:today(),isNew:false}:{})});
+if(e.target.matches('.st'))save(c.dataset.id,{st:e.target.value,...(e.target.value==='done'?{doneAt:today(),isNew:false,doneBy:who,seen:who==='I'?'כן':''}:{doneBy:'',seen:''})});
 if(e.target.matches('.nt'))save(c.dataset.id,{note:e.target.value})});
 $('q').addEventListener('input',render);
 
 let pays=[],payLoaded=false;
 const ils=n=>'₪'+Number(n||0).toLocaleString('he-IL');
 const nn=v=>Number(String(v??'').replace(/[^\d.]/g,''))||0;
-const pcls=s=>s==='שולם'?'ok':s==='שולם חלקית'?'part':'no';
-function payCard(p){const a=nn(p.amount),d=nn(p.paid),c=pcls(p.st);
+const pcls=s=>s==='נסגר'?'ok':(s==='שולם חלקית'||s==='ממתין לאישור')?'part':'no';
+function payCard(p){const a=nn(p.amount),d=nn(p.paid),c=pcls(p.st);const full=d>0&&(!a||d>=a);
+const ok=k=>p['ok'+k]?`<span class="okb on">✓ ${WHO[k]} ${esc(p['ok'+k])}</span>`:`<span class="okb">⏳ ${WHO[k]}</span>`;
+const mine=who&&full&&!p['ok'+who]?`<button class="pconf">✔ אני (${WHO[who]}) מאשר שנסגר</button>`:'';
 return `<div class="pi ${c}" data-p="${esc(p.id)}"><div class="pt">${esc(p.title)}${p.month?' – '+esc(p.month):''}</div>
 <div class="pm2">${esc(p.type)}${p.date?' · '+esc(p.date):''}</div>
 <div class="prow"><span>סכום:</span>${a?`<b>${ils(a)}</b>`:`<input class="pa" inputmode="numeric" placeholder="לא ידוע" aria-label="סכום">`}
 <span>התקבל:</span><input class="pp" inputmode="numeric" value="${d||''}" placeholder="0" aria-label="כמה התקבל">
 <span class="pst ${c}">${esc(p.st||'לא שולם')}</span>${a&&d<a?`<span class="pm2">נשאר ${ils(a-d)}</span>`:''}
-${c!=='ok'?'<button class="pfull">✓ התקבל הכל</button>':''}</div>
+${a&&d<a?'<button class="pfull">✓ התקבל הכל</button>':''}</div>
+${full?`<div class="prow">${ok('I')}${ok('A')}${mine}</div>`:''}
 <textarea class="pn" rows="1" placeholder="הערה…">${esc(p.note)}</textarea></div>`}
 function renderPay(){const sal=pays.filter(p=>p.type==='משכורת').sort((x,y)=>{const f=s=>{const[m,yy]=String(s.month).split('.');return(+yy||0)*100+(+m||0)};return f(y)-f(x)});
 const oth=pays.filter(p=>p.type!=='משכורת').sort((x,y)=>(x.st==='שולם')-(y.st==='שולם'));
-let tot=0,got=0;for(const p of pays){tot+=nn(p.amount);got+=nn(p.paid)}
+let tot=0,got=0,wait=0;for(const p of pays){tot+=nn(p.amount);got+=nn(p.paid);if(p.st==='ממתין לאישור')wait++}
 $('pay').innerHTML=`<div class="psum"><div class="due">נשאר לתשלום<b>${ils(Math.max(0,tot-got))}</b></div><div>שולם<b>${ils(got)}</b></div><div>סה״כ ידוע<b>${ils(tot)}</b></div></div>
-<div class="pm2">פריטים בלי סכום לא נכללים בסה״כ</div>
+<div class="pm2">פריט נסגר רק כששניכם אישרתם. ${wait?`<b>${wait} ממתינים לאישור</b> · `:''}אתה מחובר כ: <b>${who?WHO[who]:'—'}</b> <button class="pwho">החלף</button></div>
 <h2>משכורת חודשית</h2>${sal.map(payCard).join('')||'<div class="msg">—</div>'}
 <h2>פרויקטים, בונוסים וחובות</h2>${oth.map(payCard).join('')||'<div class="msg">—</div>'}
 <form class="padd" id="padd"><b style="flex-basis:100%">הוספת פרויקט / תשלום</b><input name="t" placeholder="למשל: צביעת חדר אוכל" required><input name="a" inputmode="numeric" placeholder="סכום ₪"><select name="y"><option>פרויקט</option><option>בונוס</option><option>חוב</option><option>אחר</option></select><button>הוסף</button></form>`;
 document.querySelectorAll('.pn').forEach(fit)}
 function loadPay(){api('getPay').then(l=>{pays=l;payLoaded=true;if(document.body.classList.contains('pm'))renderPay()}).catch(e=>{$('pay').innerHTML='<div class="msg">לא הצלחתי לטעון תשלומים. לחץ 🔄</div>'})}
-async function savePayUI(id,patch){busy++;try{const r=await api('savePay',id,patch);pays=pays.map(p=>p.id===id?r:p);renderPay();toast('נשמר ✓')}catch(e){toast('השמירה נכשלה')}finally{busy--}}
+async function savePayUI(id,patch){busy++;try{const r=await api('savePay',id,patch);pays=pays.map(p=>p.id===id?r:p);renderPay();toast(r.st==='נסגר'?'נסגר ✓ – שניכם אישרתם':'נשמר ✓')}catch(e){toast(e.message||'השמירה נכשלה')}finally{busy--}}
+function syncWho(){document.querySelectorAll('.whoSel [data-who]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.who===who))}
+function setWho(w){who=w;try{localStorage.setItem('mt-who',who)}catch(_){}syncWho();render();if(document.body.classList.contains('pm'))renderPay()}
+document.querySelectorAll('.whoSel [data-who]').forEach(b=>b.onclick=()=>setWho(b.dataset.who));
+function askWho(){$('whoD').open||$('whoD').showModal()}
+document.querySelectorAll('#whoD [data-w]').forEach(b=>b.onclick=()=>{$('whoD').close();setWho(b.dataset.w)});
+syncWho();if(!who)setTimeout(askWho,600);
 function setMode(pm){document.body.classList.toggle('pm',pm);$('pay').hidden=!pm;$('tbT').setAttribute('aria-pressed',!pm);$('tbP').setAttribute('aria-pressed',pm);if(pm){payLoaded?renderPay():0;loadPay()}window.scrollTo({top:0})}
 $('tbT').onclick=()=>setMode(false);$('tbP').onclick=()=>setMode(true);
 $('pay').addEventListener('change',e=>{const c=e.target.closest('[data-p]');if(!c)return;const id=c.dataset.p;
@@ -239,8 +260,9 @@ if(e.target.matches('.pp'))savePayUI(id,{paid:String(nn(e.target.value)||'')});
 if(e.target.matches('.pa'))savePayUI(id,{amount:String(nn(e.target.value)||'')});
 if(e.target.matches('.pn'))savePayUI(id,{note:e.target.value})});
 $('pay').addEventListener('input',e=>{if(e.target.matches('.pn'))fit(e.target)});
-$('pay').addEventListener('click',e=>{if(!e.target.matches('.pfull'))return;const id=e.target.closest('[data-p]').dataset.p;const p=pays.find(x=>x.id===id);const a=nn(p.amount);
-savePayUI(id,a?{paid:String(a)}:{st:'שולם'})});
+$('pay').addEventListener('click',e=>{if(e.target.matches('.pwho'))return askWho();if(e.target.matches('.pconf')){const id=e.target.closest('[data-p]').dataset.p;return savePayUI(id,{confirm:who})}
+if(!e.target.matches('.pfull'))return;const id=e.target.closest('[data-p]').dataset.p;const p=pays.find(x=>x.id===id);const a=nn(p.amount);
+savePayUI(id,{paid:String(a)})});
 $('pay').addEventListener('submit',async e=>{e.preventDefault();const f=e.target;const t=f.t.value.trim();if(!t)return;busy++;toast('שומר…');
 try{const p=await api('addPay',{title:t,amount:f.a.value,type:f.y.value});pays.push(p);renderPay();toast('נוסף ✓')}catch(_){toast('השמירה נכשלה')}finally{busy--}});
 $('inst').onclick=()=>{toast('מרענן…');document.body.classList.contains('pm')?loadPay():load()};
