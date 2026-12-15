@@ -24,28 +24,30 @@ svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.7;stroke
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 
 /* כותרת */
-.hd{background:var(--hd);color:var(--hd-ink);padding:22px 18px 0;position:relative}
-.hd-top{display:flex;justify-content:space-between;align-items:flex-start;gap:12px}
-.hd h1{font:700 clamp(34px,9vw,46px)/1 var(--serif);margin:0;letter-spacing:-.01em}
-.place{font:400 17px/1.3 var(--serif);color:#C9B48A;margin-top:4px}
+.hd{background:var(--hd);color:var(--hd-ink);padding:12px 16px 0;position:relative}
+.hd-top{display:flex;justify-content:space-between;align-items:center;gap:10px}
+.hd h1{font:700 26px/1.1 var(--serif);margin:0}
+.place{font:400 16px var(--serif);color:#C9B48A;margin-inline-start:4px}
 .sub{font-size:13px;opacity:.65;margin-top:10px;max-width:34ch}
 .hd-act{display:flex;gap:8px}
-.hd-act button{height:40px;min-width:40px;border-radius:20px;border:1px solid rgba(236,239,242,.25);background:transparent;color:var(--hd-ink);display:grid;place-items:center;padding:0 12px}
-#inApp{display:none;background:#C9B48A;color:#1E2A44;border:0;font-weight:600}
+.hd-act button{height:34px;min-width:34px;border-radius:17px;border:1px solid rgba(236,239,242,.25);background:transparent;color:var(--hd-ink);display:grid;place-items:center;padding:0 12px}
+#inApp{display:none;}
+.me{font-size:13px;padding:0 12px!important;opacity:.85}
+#inApp{background:#C9B48A;color:#1E2A44;border:0;font-weight:600}
 .whoSel{display:inline-flex;margin-top:14px;border:1px solid rgba(236,239,242,.25);border-radius:22px;padding:3px}
 .whoSel button{border:0;border-radius:18px;height:34px;padding:0 18px;background:transparent;color:inherit;font-weight:500;opacity:.75}
 .whoSel button[aria-pressed=true]{background:var(--hd-ink);color:var(--hd);opacity:1;font-weight:600}
-.stats{display:flex;flex-wrap:wrap;gap:6px 16px;margin-top:18px;padding-bottom:4px}
-.stats button{background:none;border:0;color:inherit;padding:0;font-size:13px;opacity:.75;display:flex;align-items:baseline;gap:5px}
-.stats b{font:600 20px/1 var(--serif);opacity:1}
+.stats{display:flex;flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;gap:14px;margin-top:8px;padding-bottom:2px}
+.stats button{flex:none;background:none;border:0;color:inherit;padding:0;font-size:12px;opacity:.75;display:flex;align-items:baseline;gap:5px}
+.stats b{font:600 16px/1 var(--serif);opacity:1}
 .stats .a{opacity:1}.stats .a b{color:#E3C98F}
-.bar{height:4px;background:rgba(236,239,242,.15);margin:14px -18px 0;overflow:hidden;order:9}
+.bar{height:3px;background:rgba(236,239,242,.15);margin:8px -16px 0;overflow:hidden;order:9}
 .bar i{display:block;height:100%;background:#C9B48A;width:0;transition:width .5s}
-.pl{font-size:12px;opacity:.6;padding:6px 0 10px}
+.pl{display:none}
 
 /* לשוניות */
-.tabs{display:grid;grid-template-columns:1fr 1fr;gap:0;margin:14px auto 0;padding:0 16px}
-.tabs button{height:46px;border:1px solid var(--line);background:var(--card);font-weight:500;color:var(--mut)}
+.tabs{display:grid;grid-template-columns:1fr 1fr;gap:0;margin:10px auto 0;padding:0 16px}
+.tabs button{height:40px;border:1px solid var(--line);background:var(--card);font-weight:500;color:var(--mut)}
 .tabs button:first-child{border-radius:23px 0 0 23px;border-inline-end:0}.tabs button:last-child{border-radius:0 23px 23px 0}
 [dir=rtl] .tabs button:first-child{border-radius:0 23px 23px 0}[dir=rtl] .tabs button:last-child{border-radius:23px 0 0 23px}
 .tabs button[aria-pressed=true]{background:var(--hd);color:#fff;border-color:var(--hd);font-weight:600}
@@ -59,7 +61,7 @@ svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.7;stroke
 
 /* רשימה */
 main{padding:0 16px 170px}
-h2{font:600 21px/1.2 var(--serif);margin:26px 2px 10px;display:flex;gap:10px;align-items:baseline;cursor:pointer;user-select:none}
+h2{font:600 19px/1.2 var(--serif);margin:20px 2px 8px;display:flex;gap:10px;align-items:baseline;cursor:pointer;user-select:none}
 h2 small{font:500 13px var(--sans);color:var(--mut)}
 h2::after{content:'';margin-inline-start:auto;width:8px;height:8px;border:solid var(--mut);border-width:0 1.6px 1.6px 0;transform:rotate(45deg);align-self:center;transition:transform .2s}
 h2.c::after{transform:rotate(135deg)}
@@ -90,6 +92,16 @@ h2.g-urg{color:var(--brick)}h2.g-rec{color:var(--olive)}
 .nt{grid-column:2;width:100%;border:0;border-top:1px dashed var(--line);border-radius:0;background:transparent;padding:8px 0 2px;margin-top:6px;font-size:15px;resize:none;min-height:34px;overflow:hidden;color:var(--mut)}
 .nt:focus{color:var(--ink);outline:0;border-top-color:var(--brass)}
 .msg{color:var(--mut);text-align:center;padding:40px 0}
+
+/* גלילה צדדית ומשיכה לרענון */
+.rail{position:fixed;left:0;top:0;bottom:0;width:22px;z-index:5;touch-action:none}
+.rail i{position:absolute;left:3px;width:4px;height:44px;border-radius:2px;background:var(--hd);opacity:.35;transition:opacity .2s}
+.rail.on i{opacity:.8}
+.rail b{position:absolute;left:14px;transform:translateY(-50%);white-space:nowrap;background:var(--hd);color:#fff;font:500 12px var(--sans);padding:3px 9px;border-radius:10px;opacity:0;transition:opacity .2s;pointer-events:none}
+.rail.on b{opacity:.95}
+body.pm .rail{display:none}
+.ptr{position:fixed;top:0;inset-inline:0;margin:auto;width:36px;height:36px;border-radius:50%;background:var(--card);box-shadow:0 1px 4px rgba(30,42,68,.25);display:grid;place-items:center;z-index:7;transform:translateY(-50px);color:var(--hd)}
+.ptr svg{width:18px;height:18px}.ptr.go svg{animation:spin .8s linear infinite}@keyframes spin{to{transform:rotate(360deg)}}
 
 /* שורת כתיבה */
 .comp{position:fixed;inset-inline:0;bottom:0;z-index:4;background:color-mix(in srgb,var(--card) 94%,transparent);backdrop-filter:blur(10px);border-top:1px solid var(--line);padding:10px 12px calc(10px + env(safe-area-inset-bottom))}
@@ -144,10 +156,8 @@ body.pm .tools,body.pm .comp,body.pm #list,body.pm .stats,body.pm .bar,body.pm .
 </style>
 </head><body>
 <header class="hd"><div class="w">
-<div class="hd-top"><div><h1>תחזוקה</h1><div class="place">ישיבת ארחות יושר</div></div>
-<div class="hd-act"><button id="inApp">התקנה</button><button id="inst" aria-label="רענון"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 12a8 8 0 1 1-2.3-5.6M20 4v4.5h-4.5"/></svg></button></div></div>
-<div class="sub">כתוב משימה בשורה למטה, צרף תמונה, וסמן מה בוצע</div>
-<div class="whoSel" role="group" aria-label="מי משתמש"><button data-who="I">ישראל</button><button data-who="A">איציק</button></div>
+<div class="hd-top"><h1>תחזוקה <span class="place">ארחות יושר</span></h1>
+<div class="hd-act"><button id="inApp">התקנה</button><button id="meBtn" class="me" aria-label="החלפת משתמש"></button><button id="inst" aria-label="רענון"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 12a8 8 0 1 1-2.3-5.6M20 4v4.5h-4.5"/></svg></button></div></div>
 <div class="stats"><button class="a" data-f="todo"><b id="cOpen">–</b>פתוחות</button><button data-f="urgent"><b id="cUrg">–</b>דחופות</button><button data-f="part"><b id="cPart">–</b>חלקית</button><button data-f="unk"><b id="cUnk">–</b>לבדוק</button><button data-f="done"><b id="cDone">–</b>בוצעו</button></div>
 <div class="bar"><i id="prog"></i></div><div class="pl" id="pl"></div>
 </div></header>
@@ -170,9 +180,11 @@ body.pm .tools,body.pm .comp,body.pm #list,body.pm .stats,body.pm .bar,body.pm .
 <button class="rb" id="send" aria-label="שלח" disabled><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12h15M13 6l6 6-6 6"/></svg></button></div>
 <input type="file" id="fileC" accept="image/*" multiple hidden><input type="file" id="fileT" accept="image/*" multiple hidden>
 </div></div>
+<div class="rail" id="rail" aria-hidden="true"><i></i><b></b></div><div class="ptr" id="ptr"><svg viewBox="0 0 24 24"><path d="M20 12a8 8 0 1 1-2.3-5.6M20 4v4.5h-4.5"/></svg></div>
 <div class="toast" id="toast"></div>
 <dialog id="pinD"><form id="pinF"><b>קוד כניסה</b><input id="pinI" inputmode="numeric" style="display:block;width:100%;height:44px;margin:10px 0;border:1px solid var(--line);border-radius:8px;background:var(--bg);padding:0 10px;font-size:18px"><div class="dr"><button type="submit">כניסה</button></div></form></dialog>
-<dialog id="whoD"><b>מי משתמש בטלפון הזה?</b><div class="pm2" style="margin:6px 0 10px">נשאל פעם אחת. כך יודעים מי אישר כל תשלום.</div><div class="dr"><button data-w="I">ישראל</button><button data-w="A">איציק</button></div></dialog>
+<dialog id="whoD"><b>מי משתמש בטלפון הזה?</b><div class="pm2" style="margin:6px 0 10px">הבחירה נשמרת בטלפון. כך יודעים מי ביצע ומי אישר תשלום.</div><div class="dr"><button data-w="I">ישראל</button><button data-w="A">איציק</button></div></dialog>
+<dialog id="outD"><b>להחליף משתמש?</b><div class="pm2" style="margin:6px 0 10px">אתה מחובר כרגע בשם <span id="outName"></span>.</div><div class="dr"><button id="outNo">ביטול</button><button id="outYes">כן, להחליף</button></div></dialog>
 <dialog id="pic"><img id="picImg" alt=""><div class="dr"><button id="picDel">הסר מהמשימה</button><button id="picX">סגור</button></div></dialog>
 <script>
 {
@@ -290,9 +302,9 @@ $('pay').innerHTML=`<div class="psum"><div class="due">נשאר לתשלום<b>$
 document.querySelectorAll('.pn').forEach(fit)}
 function loadPay(){api('getPay').then(l=>{pays=l;payLoaded=true;if(document.body.classList.contains('pm'))renderPay()}).catch(e=>{$('pay').innerHTML='<div class="msg">לא הצלחתי לטעון תשלומים. לחץ 🔄</div>'})}
 async function savePayUI(id,patch){busy++;try{const r=await api('savePay',id,patch);pays=pays.map(p=>p.id===id?r:p);renderPay();toast(r.st==='נסגר'?'נסגר ✓ – שניכם אישרתם':'נשמר ✓')}catch(e){toast(e.message||'השמירה נכשלה')}finally{busy--}}
-function syncWho(){document.querySelectorAll('.whoSel [data-who]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.who===who))}
+function syncWho(){$('meBtn').textContent=who?WHO[who]:'בחר משתמש'}
 function setWho(w){who=w;try{localStorage.setItem('mt-who',who)}catch(_){}syncWho();render();if(document.body.classList.contains('pm'))renderPay()}
-document.querySelectorAll('.whoSel [data-who]').forEach(b=>b.onclick=()=>setWho(b.dataset.who));
+$('meBtn').onclick=()=>{if(!who)return askWho();$('outName').textContent=WHO[who];$('outD').showModal()};$('outNo').onclick=()=>$('outD').close();$('outYes').onclick=()=>{$('outD').close();askWho()};
 function askWho(){$('whoD').open||$('whoD').showModal()}
 document.querySelectorAll('#whoD [data-w]').forEach(b=>b.onclick=()=>{$('whoD').close();setWho(b.dataset.w)});
 syncWho();if(!who)setTimeout(askWho,600);
@@ -309,11 +321,21 @@ savePayUI(id,{paid:String(a)})});
 $('pay').addEventListener('submit',async e=>{e.preventDefault();const f=e.target;const t=f.t.value.trim();if(!t)return;busy++;toast('שומר…');
 try{const p=await api('addPay',{title:t,amount:f.a.value,type:f.y.value});pays.push(p);renderPay();toast('נוסף ✓')}catch(_){toast('השמירה נכשלה')}finally{busy--}});
 $('inst').onclick=async()=>{toast('מרענן…');try{const r=await navigator.serviceWorker?.getRegistration();await r?.update()}catch(_){}location.reload()};
-load();setInterval(()=>{if(!document.hidden&&!busy&&!document.querySelector('dialog[open]'))load()},30000);
+load();setInterval(()=>{if(!document.hidden&&!busy&&!document.querySelector('dialog[open]'))load()},15000);
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)load()});
 let dp=null;addEventListener('beforeinstallprompt',e=>{e.preventDefault();dp=e;$('inApp').style.display='block'});
 $('inApp').onclick=async()=>{if(!dp)return;dp.prompt();await dp.userChoice;dp=null;$('inApp').style.display='none'};
 addEventListener('appinstalled',()=>{$('inApp').style.display='none';toast('האפליקציה הותקנה ✓')});
+const rail=$('rail'),thumb=rail.querySelector('i'),lab=rail.querySelector('b');let railT;
+function curSec(){let n='';document.querySelectorAll('#list h2').forEach(h=>{if(h.getBoundingClientRect().top<140)n=h.firstChild.textContent});return n||document.querySelector('#list h2')?.firstChild.textContent||''}
+function railUpd(show){const max=document.documentElement.scrollHeight-innerHeight;if(max<200){rail.style.display='none';return}rail.style.display='';const top=90,bot=innerHeight-150,p=max?scrollY/max:0;const y=top+p*(bot-top-44);thumb.style.top=y+'px';lab.style.top=(y+22)+'px';lab.textContent=curSec();if(show){rail.classList.add('on');clearTimeout(railT);railT=setTimeout(()=>rail.classList.remove('on'),900)}}
+addEventListener('scroll',()=>railUpd(true),{passive:true});addEventListener('resize',()=>railUpd(false));setInterval(()=>railUpd(false),2000);
+let dragging=false;const railGo=y=>{const top=90,bot=innerHeight-150;const p=Math.min(1,Math.max(0,(y-top-22)/(bot-top-44)));scrollTo(0,p*(document.documentElement.scrollHeight-innerHeight))};
+rail.addEventListener('pointerdown',e=>{dragging=true;rail.setPointerCapture(e.pointerId);railGo(e.clientY)});rail.addEventListener('pointermove',e=>{if(dragging)railGo(e.clientY)});rail.addEventListener('pointerup',()=>dragging=false);
+const ptr=$('ptr');let py=null,pd=0;
+addEventListener('touchstart',e=>{py=(scrollY<=0&&!document.querySelector('dialog[open]')&&!e.target.closest('.rail'))?e.touches[0].clientY:null;pd=0},{passive:true});
+addEventListener('touchmove',e=>{if(py==null)return;pd=Math.max(0,e.touches[0].clientY-py);if(scrollY>0){py=null;pd=0}ptr.style.transform=`translateY(${Math.min(pd,110)*0.6-50}px) rotate(${pd*2}deg)`},{passive:true});
+addEventListener('touchend',()=>{if(py==null)return;if(pd>90){ptr.classList.add('go');ptr.style.transform='translateY(16px)';$('inst').click()}else ptr.style.transform='translateY(-50px)';py=null;pd=0});
 if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
 }
 </script></body></html>
