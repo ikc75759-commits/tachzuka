@@ -339,17 +339,17 @@ if(m==='p'){payLoaded?renderPay():0;loadPay()}if(m==='b'){renderBuy();loadBuy()}
 $('tbT').onclick=()=>setMode('t');$('tbP').onclick=()=>setMode('p');$('tbB').onclick=()=>setMode('b');
 // קניות
 let buyLoaded=false,missFor=null;
-function loadBuy(){api('getBuy').then(l=>{if(busy)return;buys=l;buyLoaded=true;buyCount();if(mode==='b')renderBuy();else if(mode==='t'&&tasks.size){const ae=document.activeElement;if(!(ae?.matches('.nt')||ae?.getAttribute('contenteditable')==='true'))render()}}).catch(()=>{if(mode==='b'&&!buyLoaded)$('buy').innerHTML='<div class="msg">לא הצלחתי לטעון קניות. לחץ 🔄</div>'})}
+function loadBuy(){api('getBuy').then(l=>{if(busy)return;buys=l;buyLoaded=true;buyCount();if(mode==='b'){if(!document.activeElement?.closest('#buy'))renderBuy()}else if(mode==='t'&&tasks.size){const ae=document.activeElement;if(!(ae?.matches('.nt')||ae?.getAttribute('contenteditable')==='true'))render()}}).catch(()=>{if(mode==='b'&&!buyLoaded)$('buy').innerHTML='<div class="msg">לא הצלחתי לטעון קניות. לחץ 🔄</div>'})}
 function buyCount(){const n=buys.filter(b=>b.st!=='נקנה').length;$('tbB').innerHTML='קניות'+(n?`<b>${n}</b>`:'')}
 function buyCard(b){const got=b.st==='נקנה';return `<div class="bi${got?' got':''}" data-b="${esc(b.id)}"><button class="ck bck" aria-label="${got?'החזר לחסר':'סמן שנקנה'}"></button><div>
 <div class="bt">${esc(b.item)}</div>
 <div class="bfrom">${b.task?`למשימה: <q>${esc(b.task)}</q>`:'פריט כללי'}${b.loc?' · '+esc(b.loc):''}</div>
 <div class="pm2" style="margin-top:4px"><span>${esc(b.date)}</span>${b.by?`<span>ביקש: ${esc(WHO[b.by]||b.by)}</span>`:''}${got?`<span class="bok">✓ נקנה ${esc(b.boughtAt)}${b.boughtBy?' ע״י '+esc(WHO[b.boughtBy]||b.boughtBy):''}</span>`:''}</div></div></div>`}
-function renderBuy(){if(!buyLoaded){$('buy').innerHTML='<div class="msg">טוען קניות…</div>';return}
+function renderBuy(){const of=$('badd'),keep=of?of.t.value:'',foc=!!of&&document.activeElement===of.t;if(!buyLoaded){$('buy').innerHTML='<div class="msg">טוען קניות…</div>';return}
 const need=buys.filter(b=>b.st!=='נקנה').reverse(),got=buys.filter(b=>b.st==='נקנה').reverse().slice(0,30);
 $('buy').innerHTML=`<h2 class="ph2">חסר – לקנות<small>${need.length}</small></h2>${need.map(buyCard).join('')||'<div class="msg">אין כרגע מה לקנות</div>'}
 <form class="padd" id="badd"><b class="padd-t">הוספת פריט לקנייה</b><input name="t" placeholder="למשל: ברגים 4 מ״מ, סיליקון" required style="flex:1 1 200px"><button>הוסף</button></form>
-${got.length?`<h2 class="ph2">נקנה לאחרונה<small>${got.length}</small></h2>${got.map(buyCard).join('')}`:''}`}
+${got.length?`<h2 class="ph2">נקנה לאחרונה<small>${got.length}</small></h2>${got.map(buyCard).join('')}`:''}`;if(keep)$('badd').t.value=keep;if(foc)$('badd').t.focus()}
 async function addBuyUI(d){busy++;toast('שומר…');try{const b=await api('addBuy',d);buys.push(b);buyCount();mode==='b'?renderBuy():render();toast('עבר לקניות ✓')}catch(e){toast(e.message||'השמירה נכשלה')}finally{busy--}}
 function openMiss(t){missFor=t.id;$('missTask').textContent='משימה: '+t.task;$('missT').value='';$('missD').showModal();setTimeout(()=>$('missT').focus(),50)}
 $('missNo').onclick=()=>$('missD').close();
@@ -357,7 +357,7 @@ $('missYes').onclick=()=>{const v=$('missT').value.trim();if(!v)return $('missT'
 $('buy').addEventListener('click',async e=>{const c=e.target.closest('.bck');if(!c)return;const id=c.closest('[data-b]').dataset.b;const b=buys.find(x=>x.id===id);if(!b)return;
 const st=b.st==='נקנה'?'חסר':'נקנה';Object.assign(b,{st,boughtAt:st==='נקנה'?today():'',boughtBy:st==='נקנה'?who:''});buyCount();renderBuy();busy++;
 try{const r=await api('saveBuy',id,{st,who});buys=buys.map(x=>x.id===id?r:x);buyCount();renderBuy();toast(st==='נקנה'?'סומן שנקנה ✓':'הוחזר לרשימה')}catch(_){toast('השמירה נכשלה')}finally{busy--}});
-$('buy').addEventListener('submit',e=>{e.preventDefault();const t=e.target.t.value.trim();if(t)addBuyUI({item:t,who})});
+$('buy').addEventListener('submit',e=>{e.preventDefault();const f=e.target,t=f.t.value.trim();if(!t)return;f.t.value='';f.t.blur();addBuyUI({item:t,who})});
 $('pay').addEventListener('change',e=>{const c=e.target.closest('[data-p]');if(!c)return;const id=c.dataset.p;
 if(e.target.matches('.pp'))savePayUI(id,{paid:String(nn(e.target.value)||'')});
 if(e.target.matches('.pa'))savePayUI(id,{amount:String(nn(e.target.value)||'')});
