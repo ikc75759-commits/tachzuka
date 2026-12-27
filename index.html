@@ -253,9 +253,9 @@ const pj=(filter==='todo'&&!q)?projPick():null;if(pj)(by[-2]=[]).push(card(pj).r
 for(const t of [...tasks.values()].sort((a,b)=>((b.urgent?1:0)-(a.urgent?1:0))||(dv(b)-dv(a))||(b.n-a.n))){if(pj&&t.id===pj.id)continue;
 const f=filter,rec=isRecent(t);if(f==='todo'&&t.st==='done'&&!rec)continue;if(f==='done'&&t.st!=='done')continue;if(f==='urgent'&&!(t.urgent&&t.st!=='done'))continue;
 if(f==='new'&&!t.isNew)continue;if((f==='part'||f==='unk')&&t.st!==f)continue;
-if(q&&!(t.task+' '+t.loc+' '+t.note).includes(q))continue;const k=rec?-1:(t.urgent&&t.st!=='done')?0:t.si;(by[k]??=[]).push(card(t))}
+if(q&&!(t.task+' '+t.loc+' '+t.note).includes(q))continue;const k=rec?-1:(t.urgent&&t.st!=='done')?0:100;(by[k]??=[]).push(card(t))}
 const keys=Object.keys(by).sort((a,b)=>a-b),open=!!q||filter!=='todo';
-$('list').innerHTML=keys.length?keys.map(k=>`<h2 data-s="${k}" class="${!open&&collapsed.has(+k)?'c':''}${+k===-2?' g-proj':+k===-1?' g-rec':+k===0?' g-urg':''}">${+k===-2?'פרויקט היום – משימה ישנה לסיים':+k===-1?'בוצע עכשיו ע״י איציק':+k===0?'דחוף':esc(SECS[k-1]||'כללי')}<small>${by[k].length}</small></h2>${!open&&collapsed.has(+k)?'':by[k].join('')}`).join(''):'<div class="msg">אין משימות להצגה</div>';
+$('list').innerHTML=keys.length?keys.map(k=>`<h2 data-s="${k}" class="${!open&&collapsed.has(+k)?'c':''}${+k===-2?' g-proj':+k===-1?' g-rec':+k===0?' g-urg':''}">${+k===-2?'פרויקט היום – משימה ישנה לסיים':+k===-1?'בוצע עכשיו ע״י איציק':+k===0?'דחוף':+k===100?(filter==='done'?'בוצעו – מהחדש לישן':'כל המשימות – מהחדש לישן'):esc(SECS[k-1]||'כללי')}<small>${by[k].length}</small></h2>${!open&&collapsed.has(+k)?'':by[k].join('')}`).join(''):'<div class="msg">אין משימות להצגה</div>';
 document.querySelectorAll('.nt').forEach(fit);stats();loadThumbs();
 if(fresh){document.querySelector(`.t[data-id="${fresh}"]`)?.scrollIntoView({block:'center'});fresh=null}}
 function loadThumbs(){document.querySelectorAll('.ph img:not([src])').forEach(img=>{const f=img.dataset.f;if(thumbs.has(f)||img.dataset.l)return;img.dataset.l=1;
