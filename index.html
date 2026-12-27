@@ -174,6 +174,8 @@ h2.g-proj{color:var(--brass)}
 .pjold{grid-column:2;color:var(--brass);font-size:13px;font-weight:600;margin-top:4px}
 #projYes{background:var(--brass)!important;color:#fff!important;border-color:var(--brass)!important}
 #projTx{font-size:17px;font-weight:600;margin:10px 0 4px;line-height:1.45}
+.pjsw{height:32px;border-radius:16px;border:1px solid var(--brass);background:transparent;color:var(--brass);padding:0 14px;font-weight:600;font-size:13px;margin-inline-start:8px}
+.pjold{display:flex;align-items:center;flex-wrap:wrap;gap:6px}
 </style>
 </head><body>
 <header class="hd"><div class="w">
@@ -209,7 +211,7 @@ h2.g-proj{color:var(--brass)}
 <dialog id="outD"><b>להחליף משתמש?</b><div class="pm2" style="margin:6px 0 10px">אתה מחובר כרגע בשם <span id="outName"></span>.</div><div class="dr"><button id="outNo">ביטול</button><button id="outYes">כן, להחליף</button></div></dialog>
 <dialog id="prD"><b>להדפיס את המשימות הפתוחות?</b><div class="pm2" style="margin:6px 0 10px">נשלח קובץ PDF מסודר של כל המשימות הפתוחות למדפסת, דף אחד או שניים.</div><div class="dr"><button id="prNo">ביטול</button><button id="prYes">שלח להדפסה</button></div></dialog>
 <dialog id="missD"><b>מה חסר?</b><div class="pm2" id="missTask" style="margin-top:4px"></div><textarea id="missT" placeholder="למשל: 2 צילינדרים כתומים, מנעול תלייה"></textarea><div class="pm2">זה יעבור לרשימת הקניות.</div><div class="dr"><button id="missNo">ביטול</button><button id="missYes">העבר לקניות</button></div></dialog>
-<dialog id="projD"><b>פרויקט היום</b><div class="pm2" style="margin-top:4px">משימה ישנה שמחכה – היום מסיימים אותה.</div><div id="projTx"></div><div class="pm2" id="projMt"></div><div class="dr"><button id="projNo">סגור</button><button id="projYes">למשימה</button></div></dialog>
+<dialog id="projD"><b>פרויקט היום</b><div class="pm2" style="margin-top:4px">משימה ישנה שמחכה – היום מסיימים אותה.</div><div id="projTx"></div><div class="pm2" id="projMt"></div><div class="dr"><button id="projNo">סגור</button><button id="projSw">משימה אחרת</button><button id="projYes">למשימה</button></div></dialog>
 <dialog id="pic"><img id="picImg" alt=""><div class="dr"><button id="picDel">הסר מהמשימה</button><button id="picX">סגור</button></div></dialog>
 <script>
 {
@@ -244,12 +246,18 @@ const misHtml=t=>{const m=buys.filter(b=>b.taskId===t.id&&b.st!=='נקנה');ret
 let buys=[];
 const dv=t=>{const m=String(t.date||'').match(/(\d{1,2})\.(\d{1,2})/);if(!m)return 0;const d=new Date(),cm=d.getMonth()+1;let y=d.getFullYear();const mo=+m[2];if(mo>cm+1)y--;return y*10000+mo*100+(+m[1])};
 const projDay=()=>[0,2,4].includes(new Date().getDay());
-function projPick(){if(!projDay())return null;const c=[...tasks.values()].filter(t=>t.st!=='done'&&!t.urgent&&t.si!==8).sort((a,b)=>(dv(a)-dv(b))||(a.n-b.n));if(!c.length)return null;
+let projO=null,projLoaded=false;
+const dayKey=()=>{const d=new Date();return d.getDate()+'.'+(d.getMonth()+1)+'.'+d.getFullYear()};
+const projCands=()=>[...tasks.values()].filter(t=>t.st!=='done'&&!t.urgent&&t.si!==8).sort((a,b)=>(dv(a)-dv(b))||(a.n-b.n));
+function projPick(){if(!projDay())return null;const c=projCands();if(!c.length)return null;
+if(projO&&projO.date===dayKey()){const o=c.find(t=>t.id===projO.id);if(o)return o}
 const d=new Date();const k=Math.floor(Date.UTC(d.getFullYear(),d.getMonth(),d.getDate())/864e5);return c[k%Math.min(5,c.length)]}
+function projSwitch(){const c=projCands(),cur=projPick();if(!cur||c.length<2)return toast('אין משימה אחרת להחליף');const lim=Math.min(15,c.length);const i=c.indexOf(cur);const nx=c[i>=0&&i<lim-1?i+1:0];
+projO={date:dayKey(),id:nx.id};render();api('setProj',nx.id).catch(()=>toast('ההחלפה לא נשמרה'));toast('פרויקט היום הוחלף ✓');return nx}
 const ageTxt=t=>{const v=dv(t);if(!v)return'';const y=Math.floor(v/10000),m=Math.floor(v/100)%100,dd=v%100;const n=Math.round((new Date().setHours(0,0,0,0)-new Date(y,m-1,dd))/864e5);return n>0?`פתוחה ${n} ימים`:''};
 const isRecent=t=>t.st==='done'&&t.doneBy==='A'&&t.seen!=='כן'&&who==='I';
 function render(){const q=$('q').value.trim();const by={};
-const pj=(filter==='todo'&&!q)?projPick():null;if(pj)(by[-2]=[]).push(card(pj).replace('class="t','class="t proj').replace('<textarea class="nt"',`<div class="pjold">${ageTxt(pj)}</div><textarea class="nt"`));
+const pj=(filter==='todo'&&!q)?projPick():null;if(pj)(by[-2]=[]).push(card(pj).replace('class="t','class="t proj').replace('<textarea class="nt"',`<div class="pjold">${ageTxt(pj)}<button class="pjsw" data-a="pjsw">תן משימה אחרת</button></div><textarea class="nt"`));
 for(const t of [...tasks.values()].sort((a,b)=>((b.urgent?1:0)-(a.urgent?1:0))||(dv(b)-dv(a))||(b.n-a.n))){if(pj&&t.id===pj.id)continue;
 const f=filter,rec=isRecent(t);if(f==='todo'&&t.st==='done'&&!rec)continue;if(f==='done'&&t.st!=='done')continue;if(f==='urgent'&&!(t.urgent&&t.st!=='done'))continue;
 if(f==='new'&&!t.isNew)continue;if((f==='part'||f==='unk')&&t.st!==f)continue;
@@ -263,7 +271,7 @@ api('getPhoto',f,false).then(u=>{thumbs.set(f,u);document.querySelectorAll(`.ph 
 const fit=e=>{e.style.height='auto';e.style.height=e.scrollHeight+'px'};
 async function save(id,patch){const t=tasks.get(id);if(!t)return;Object.assign(t,patch);render();busy++;
 try{const r=await api('saveTask',id,patch);tasks.set(id,r)}catch(e){toast('השמירה נכשלה – בדוק חיבור')}finally{busy--}}
-function load(){loadBuy();api('getAll').then(list=>{if(busy)return;const ae=document.activeElement;tasks=new Map(list.map(t=>[t.id,t]));
+function load(){loadBuy();api('getProj').then(o=>{const ch=JSON.stringify(o)!==JSON.stringify(projO);projO=o;projLoaded=true;if(ch&&mode==='t'&&tasks.size&&!busy)render();projPop()}).catch(()=>{projLoaded=true});api('getAll').then(list=>{if(busy)return;const ae=document.activeElement;tasks=new Map(list.map(t=>[t.id,t]));
 if(ae?.matches('.nt')||ae?.getAttribute('contenteditable')==='true')return stats();render();projPop()}).catch(e=>{if(!tasks.size)$('list').innerHTML='<div class="msg">לא הצלחתי לטעון. לחץ 🔄</div>'})}
 async function shrink(file){try{const bmp=await createImageBitmap(file,{imageOrientation:'from-image'});const s=Math.min(1,1600/Math.max(bmp.width,bmp.height));
 const c=document.createElement('canvas');c.width=Math.round(bmp.width*s);c.height=Math.round(bmp.height*s);c.getContext('2d').drawImage(bmp,0,0,c.width,c.height);
@@ -295,6 +303,7 @@ const a=e.target.closest('[data-a]')?.dataset.a;
 if(a==='urg'&&t)return save(id,{urgent:!t.urgent});
 if(a==='pic'&&t){photoTask=id;return $('fileT').click()}
 if(a==='miss'&&t)return openMiss(t);
+if(a==='pjsw')return projSwitch();
 if(a==='edit'&&t){const tx=c.querySelector('.tx');tx.textContent=t.task;tx.contentEditable='true';tx.focus();
 tx.addEventListener('blur',()=>{tx.contentEditable='false';const v=tx.textContent.trim();if(v&&v!==t.task)save(id,{task:v});else render()},{once:true});return}
 const ch=e.target.closest('[data-f]:not(img)');if(ch){filter=ch.dataset.f;document.querySelectorAll('.chip').forEach(b=>b.setAttribute('aria-pressed',b.dataset.f===filter));window.scrollTo({top:0});return render()}
@@ -365,9 +374,11 @@ ${got.length?`<h2 class="ph2">נקנה לאחרונה<small>${got.length}</small
 async function addBuyUI(d){busy++;toast('שומר…');try{const b=await api('addBuy',d);buys.push(b);buyCount();mode==='b'?renderBuy():render();toast('עבר לקניות ✓')}catch(e){toast(e.message||'השמירה נכשלה')}finally{busy--}}
 function openMiss(t){missFor=t.id;$('missTask').textContent='משימה: '+t.task;$('missT').value='';$('missD').showModal();setTimeout(()=>$('missT').focus(),50)}
 $('missNo').onclick=()=>$('missD').close();
-function projPop(){const t=projPick();if(!t||!who||document.querySelector('dialog[open]'))return;const key=new Date().toDateString();let seen='';try{seen=localStorage.getItem('mt-proj')||''}catch(_){}if(seen===key)return;
+function projPop(){if(!projLoaded||!tasks.size)return;const t=projPick();if(!t||!who||document.querySelector('dialog[open]'))return;const key=new Date().toDateString();let seen='';try{seen=localStorage.getItem('mt-proj')||''}catch(_){}if(seen===key)return;
 try{localStorage.setItem('mt-proj',key)}catch(_){}$('projTx').textContent=t.task;$('projMt').textContent=[t.loc,t.date&&'מ־'+t.date,ageTxt(t)].filter(Boolean).join(' · ');$('projD').showModal()}
 $('projNo').onclick=()=>$('projD').close();
+const projFill=t=>{$('projTx').textContent=t.task;$('projMt').textContent=[t.loc,t.date&&'מ־'+t.date,ageTxt(t)].filter(Boolean).join(' · ')};
+$('projSw').onclick=()=>{const t=projSwitch();if(t)projFill(t)};
 $('projYes').onclick=()=>{$('projD').close();if(mode!=='t')setMode('t');window.scrollTo({top:0});setTimeout(()=>document.querySelector('.t.proj')?.scrollIntoView({block:'center'}),100)};
 $('missYes').onclick=()=>{const v=$('missT').value.trim();if(!v)return $('missT').focus();$('missD').close();addBuyUI({item:v,taskId:missFor,who})};
 $('buy').addEventListener('click',async e=>{const c=e.target.closest('.bck');if(!c)return;const id=c.closest('[data-b]').dataset.b;const b=buys.find(x=>x.id===id);if(!b)return;
