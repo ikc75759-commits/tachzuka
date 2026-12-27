@@ -169,6 +169,11 @@ body.pm .tools,body.pm .comp,body.pm #list,body.pm .stats,body.pm .bar,body.pm .
 .bok{color:var(--olive);font-weight:600}
 #missT{display:block;width:100%;min-height:90px;margin:10px 0 2px;border:1px solid var(--line);border-radius:10px;background:var(--paper);padding:10px;font-size:16px;resize:vertical}
 #missYes{background:var(--brass)!important;color:#fff!important;border-color:var(--brass)!important}
+h2.g-proj{color:var(--brass)}
+.t.proj{border:1.5px solid var(--brass);background:linear-gradient(var(--brass-bg),var(--brass-bg)) top/100% 4px no-repeat,var(--card)}
+.pjold{grid-column:2;color:var(--brass);font-size:13px;font-weight:600;margin-top:4px}
+#projYes{background:var(--brass)!important;color:#fff!important;border-color:var(--brass)!important}
+#projTx{font-size:17px;font-weight:600;margin:10px 0 4px;line-height:1.45}
 </style>
 </head><body>
 <header class="hd"><div class="w">
@@ -204,6 +209,7 @@ body.pm .tools,body.pm .comp,body.pm #list,body.pm .stats,body.pm .bar,body.pm .
 <dialog id="outD"><b>להחליף משתמש?</b><div class="pm2" style="margin:6px 0 10px">אתה מחובר כרגע בשם <span id="outName"></span>.</div><div class="dr"><button id="outNo">ביטול</button><button id="outYes">כן, להחליף</button></div></dialog>
 <dialog id="prD"><b>להדפיס את המשימות הפתוחות?</b><div class="pm2" style="margin:6px 0 10px">נשלח קובץ PDF מסודר של כל המשימות הפתוחות למדפסת, דף אחד או שניים.</div><div class="dr"><button id="prNo">ביטול</button><button id="prYes">שלח להדפסה</button></div></dialog>
 <dialog id="missD"><b>מה חסר?</b><div class="pm2" id="missTask" style="margin-top:4px"></div><textarea id="missT" placeholder="למשל: 2 צילינדרים כתומים, מנעול תלייה"></textarea><div class="pm2">זה יעבור לרשימת הקניות.</div><div class="dr"><button id="missNo">ביטול</button><button id="missYes">העבר לקניות</button></div></dialog>
+<dialog id="projD"><b>פרויקט היום</b><div class="pm2" style="margin-top:4px">משימה ישנה שמחכה – היום מסיימים אותה.</div><div id="projTx"></div><div class="pm2" id="projMt"></div><div class="dr"><button id="projNo">סגור</button><button id="projYes">למשימה</button></div></dialog>
 <dialog id="pic"><img id="picImg" alt=""><div class="dr"><button id="picDel">הסר מהמשימה</button><button id="picX">סגור</button></div></dialog>
 <script>
 {
@@ -236,14 +242,20 @@ ${t.loc?`<span class="loc">${esc(t.loc)}</span>`:''}<span>${esc(t.date)}</span>$
 <textarea class="nt" rows="1" placeholder="הערה…">${esc(t.note)}</textarea></div>`}
 const misHtml=t=>{const m=buys.filter(b=>b.taskId===t.id&&b.st!=='נקנה');return m.length?`<div class="mis"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 4h2.5l2.2 10.5h10.6L20.5 7H6.6"/><circle cx="9.5" cy="19" r="1.4"/><circle cx="17" cy="19" r="1.4"/></svg><span>חסר: ${m.map(b=>esc(b.item)).join(' · ')}</span></div>`:''};
 let buys=[];
+const dv=t=>{const m=String(t.date||'').match(/(\d{1,2})\.(\d{1,2})/);if(!m)return 0;const d=new Date(),cm=d.getMonth()+1;let y=d.getFullYear();const mo=+m[2];if(mo>cm+1)y--;return y*10000+mo*100+(+m[1])};
+const projDay=()=>[0,2,4].includes(new Date().getDay());
+function projPick(){if(!projDay())return null;const c=[...tasks.values()].filter(t=>t.st!=='done'&&!t.urgent&&t.si!==8).sort((a,b)=>(dv(a)-dv(b))||(a.n-b.n));if(!c.length)return null;
+const d=new Date();const k=Math.floor(Date.UTC(d.getFullYear(),d.getMonth(),d.getDate())/864e5);return c[k%Math.min(5,c.length)]}
+const ageTxt=t=>{const v=dv(t);if(!v)return'';const y=Math.floor(v/10000),m=Math.floor(v/100)%100,dd=v%100;const n=Math.round((new Date().setHours(0,0,0,0)-new Date(y,m-1,dd))/864e5);return n>0?`פתוחה ${n} ימים`:''};
 const isRecent=t=>t.st==='done'&&t.doneBy==='A'&&t.seen!=='כן'&&who==='I';
 function render(){const q=$('q').value.trim();const by={};
-for(const t of [...tasks.values()].sort((a,b)=>(a.si-b.si)||((b.urgent?1:0)-(a.urgent?1:0))||(a.n-b.n))){
+const pj=(filter==='todo'&&!q)?projPick():null;if(pj)(by[-2]=[]).push(card(pj).replace('class="t','class="t proj').replace('<textarea class="nt"',`<div class="pjold">${ageTxt(pj)}</div><textarea class="nt"`));
+for(const t of [...tasks.values()].sort((a,b)=>((b.urgent?1:0)-(a.urgent?1:0))||(dv(b)-dv(a))||(b.n-a.n))){if(pj&&t.id===pj.id)continue;
 const f=filter,rec=isRecent(t);if(f==='todo'&&t.st==='done'&&!rec)continue;if(f==='done'&&t.st!=='done')continue;if(f==='urgent'&&!(t.urgent&&t.st!=='done'))continue;
 if(f==='new'&&!t.isNew)continue;if((f==='part'||f==='unk')&&t.st!==f)continue;
 if(q&&!(t.task+' '+t.loc+' '+t.note).includes(q))continue;const k=rec?-1:(t.urgent&&t.st!=='done')?0:t.si;(by[k]??=[]).push(card(t))}
 const keys=Object.keys(by).sort((a,b)=>a-b),open=!!q||filter!=='todo';
-$('list').innerHTML=keys.length?keys.map(k=>`<h2 data-s="${k}" class="${!open&&collapsed.has(+k)?'c':''}${+k===-1?' g-rec':+k===0?' g-urg':''}">${+k===-1?'בוצע עכשיו ע״י איציק':+k===0?'דחוף':esc(SECS[k-1]||'כללי')}<small>${by[k].length}</small></h2>${!open&&collapsed.has(+k)?'':by[k].join('')}`).join(''):'<div class="msg">אין משימות להצגה</div>';
+$('list').innerHTML=keys.length?keys.map(k=>`<h2 data-s="${k}" class="${!open&&collapsed.has(+k)?'c':''}${+k===-2?' g-proj':+k===-1?' g-rec':+k===0?' g-urg':''}">${+k===-2?'פרויקט היום – משימה ישנה לסיים':+k===-1?'בוצע עכשיו ע״י איציק':+k===0?'דחוף':esc(SECS[k-1]||'כללי')}<small>${by[k].length}</small></h2>${!open&&collapsed.has(+k)?'':by[k].join('')}`).join(''):'<div class="msg">אין משימות להצגה</div>';
 document.querySelectorAll('.nt').forEach(fit);stats();loadThumbs();
 if(fresh){document.querySelector(`.t[data-id="${fresh}"]`)?.scrollIntoView({block:'center'});fresh=null}}
 function loadThumbs(){document.querySelectorAll('.ph img:not([src])').forEach(img=>{const f=img.dataset.f;if(thumbs.has(f)||img.dataset.l)return;img.dataset.l=1;
@@ -252,7 +264,7 @@ const fit=e=>{e.style.height='auto';e.style.height=e.scrollHeight+'px'};
 async function save(id,patch){const t=tasks.get(id);if(!t)return;Object.assign(t,patch);render();busy++;
 try{const r=await api('saveTask',id,patch);tasks.set(id,r)}catch(e){toast('השמירה נכשלה – בדוק חיבור')}finally{busy--}}
 function load(){loadBuy();api('getAll').then(list=>{if(busy)return;const ae=document.activeElement;tasks=new Map(list.map(t=>[t.id,t]));
-if(ae?.matches('.nt')||ae?.getAttribute('contenteditable')==='true')return stats();render()}).catch(e=>{if(!tasks.size)$('list').innerHTML='<div class="msg">לא הצלחתי לטעון. לחץ 🔄</div>'})}
+if(ae?.matches('.nt')||ae?.getAttribute('contenteditable')==='true')return stats();render();projPop()}).catch(e=>{if(!tasks.size)$('list').innerHTML='<div class="msg">לא הצלחתי לטעון. לחץ 🔄</div>'})}
 async function shrink(file){try{const bmp=await createImageBitmap(file,{imageOrientation:'from-image'});const s=Math.min(1,1600/Math.max(bmp.width,bmp.height));
 const c=document.createElement('canvas');c.width=Math.round(bmp.width*s);c.height=Math.round(bmp.height*s);c.getContext('2d').drawImage(bmp,0,0,c.width,c.height);
 return c.toDataURL('image/jpeg',.82).split(',')[1]}catch(_){return await new Promise(r=>{const fr=new FileReader();fr.onload=()=>r(String(fr.result).split(',')[1]);fr.readAsDataURL(file)})}}
@@ -353,6 +365,10 @@ ${got.length?`<h2 class="ph2">נקנה לאחרונה<small>${got.length}</small
 async function addBuyUI(d){busy++;toast('שומר…');try{const b=await api('addBuy',d);buys.push(b);buyCount();mode==='b'?renderBuy():render();toast('עבר לקניות ✓')}catch(e){toast(e.message||'השמירה נכשלה')}finally{busy--}}
 function openMiss(t){missFor=t.id;$('missTask').textContent='משימה: '+t.task;$('missT').value='';$('missD').showModal();setTimeout(()=>$('missT').focus(),50)}
 $('missNo').onclick=()=>$('missD').close();
+function projPop(){const t=projPick();if(!t||!who||document.querySelector('dialog[open]'))return;const key=new Date().toDateString();let seen='';try{seen=localStorage.getItem('mt-proj')||''}catch(_){}if(seen===key)return;
+try{localStorage.setItem('mt-proj',key)}catch(_){}$('projTx').textContent=t.task;$('projMt').textContent=[t.loc,t.date&&'מ־'+t.date,ageTxt(t)].filter(Boolean).join(' · ');$('projD').showModal()}
+$('projNo').onclick=()=>$('projD').close();
+$('projYes').onclick=()=>{$('projD').close();if(mode!=='t')setMode('t');window.scrollTo({top:0});setTimeout(()=>document.querySelector('.t.proj')?.scrollIntoView({block:'center'}),100)};
 $('missYes').onclick=()=>{const v=$('missT').value.trim();if(!v)return $('missT').focus();$('missD').close();addBuyUI({item:v,taskId:missFor,who})};
 $('buy').addEventListener('click',async e=>{const c=e.target.closest('.bck');if(!c)return;const id=c.closest('[data-b]').dataset.b;const b=buys.find(x=>x.id===id);if(!b)return;
 const st=b.st==='נקנה'?'חסר':'נקנה';Object.assign(b,{st,boughtAt:st==='נקנה'?today():'',boughtBy:st==='נקנה'?who:''});buyCount();renderBuy();busy++;
